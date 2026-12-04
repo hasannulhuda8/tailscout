@@ -1,0 +1,14 @@
+# secrets / env
+.env
+.env.*
+!.env.example
+
+# node / tooling (app itself has no build step)
+node_modules/
+npm-debug.log*
+
+# os / editor
+.DS_Store
+*.swp
+.idea/
+.vscode/

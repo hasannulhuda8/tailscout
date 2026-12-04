@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TailScout — Explainable AI Research Agent for Solana Long-Tail Tokens</title>
+<meta name="description" content="TailScout is a transparent, deterministic research agent for Solana long-tail tokens, powered by live CoinGecko / GeckoTerminal data.">
+<link rel="stylesheet" href="styles.css">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔭</text></svg>">
+</head>
+<body>
+<header class="site-header">
+  <div class="wrap header-inner">
+    <div>
+      <h1>🔭 TailScout</h1>
+      <p class="tagline">An explainable AI research agent for Solana long-tail tokens — every claim tied to a live number.</p>
+    </div>
+    <div class="attribution-badge">Data by CoinGecko API</div>
+  </div>
+</header>
+
+<main class="wrap">
+  <!-- 2. Ask the agent -->
+  <section class="card" id="ask">
+    <h2>Ask the agent</h2>
+    <p class="muted">Paste a Solana token mint address — or a token name / symbol — and TailScout will fetch live data, reason in transparent steps, and answer with the numbers behind every claim.</p>
+    <div class="ask-row">
+      <input id="addressInput" type="text" placeholder="Solana token address, e.g. So1111…1112 — or type a name like BONK" autocomplete="off" spellcheck="false">
+      <button id="analyseBtn" class="primary">Analyse</button>
+    </div>
+    <div class="presets">
+      <span class="muted small">Preset questions:</span>
+      <button class="chip preset" data-q="Is this safe?">Is this safe?</button>
+      <button class="chip preset" data-q="Why is it moving?">Why is it moving?</button>
+      <button class="chip preset" data-q="Summarise this token">Summarise this token</button>
+    </div>
+    <p class="small muted">Selected question: <strong id="currentQuestion">Summarise this token</strong></p>
+    <div class="presets">
+      <span class="muted small">Try an example:</span>
+      <span id="exampleChips"></span>
+    </div>
+    <div id="askError" class="error hidden"></div>
+  </section>
+
+  <!-- 3. Agent answer -->
+  <section class="card hidden" id="answerCard">
+    <div class="answer-head">
+      <div id="tokenHead"></div>
+      <div id="signalBadge" class="signal"></div>
+    </div>
+    <div id="scoreBars"></div>
+    <details id="stepsPanel">
+      <summary>Show agent steps (Identify → Fetch → Measure → Reason → Answer)</summary>
+      <ol id="stepsLog" class="steps"></ol>
+    </details>
+    <div id="answerSections"></div>
+    <div class="row-actions">
+      <button id="addWatchBtn">＋ Add to watchlist</button>
+      <span class="attribution-inline">Data by CoinGecko API</span>
+    </div>
+  </section>
+
+  <!-- 4. Radar -->
+  <section class="card" id="radarCard">
+    <div class="section-head">
+      <h2>Long-Tail Radar — trending Solana pools</h2>
+      <button id="refreshRadarBtn">↻ Refresh</button>
+    </div>
+    <p class="muted small">Live from GeckoTerminal <code>/networks/solana/trending_pools</code>. Click any row to analyse that token. <span class="attribution-inline">Data by CoinGecko API</span></p>
+    <div id="radarStatus" class="muted small">Loading…</div>
+    <div class="table-wrap">
+      <table id="radarTable" class="hidden">
+        <thead><tr><th>Pool / Token</th><th>Price (base)</th><th>24h %</th><th>24h Volume</th><th>Liquidity</th><th>Pool age</th></tr></thead>
+        <tbody id="radarBody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- 5. New pools -->
+  <section class="card" id="newPoolsCard">
+    <div class="section-head">
+      <h2>New Pools watch</h2>
+      <button id="refreshNewBtn">↻ Refresh</button>
+    </div>
+    <p class="muted small">Latest pools on Solana from GeckoTerminal <code>/networks/solana/new_pools</code>. New pools are the riskiest corner of the long tail — treat warnings seriously. <span class="attribution-inline">Data by CoinGecko API</span></p>
+    <div id="newStatus" class="muted small">Loading…</div>
+    <div id="newPoolsList" class="pool-grid"></div>
+  </section>
+
+  <!-- 6. Watchlist -->
+  <section class="card" id="watchCard">
+    <div class="section-head">
+      <h2>Watchlist</h2>
+      <button id="recheckBtn">↻ Re-check all</button>
+    </div>
+    <p class="muted small">Stored only in your browser (localStorage). Re-check re-fetches live prices and flags moves larger than 10% since you added the token.</p>
+    <div id="watchList"><p class="muted small">No tokens yet — analyse one and add it.</p></div>
+  </section>
+
+  <!-- 7. Daily brief -->
+  <section class="card" id="briefCard">
+    <h2>Daily Brief</h2>
+    <p class="muted small">Generate a plain-text brief from the live radar + new-pool data above, ready to copy into a post or note.</p>
+    <button id="briefBtn" class="primary">Generate daily brief</button>
+    <button id="copyBriefBtn" class="hidden">Copy brief</button>
+    <textarea id="briefOut" class="hidden" rows="14" readonly></textarea>
+    <p class="attribution-inline">Data by CoinGecko API</p>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <p><strong>Data by CoinGecko API</strong> (GeckoTerminal onchain API + CoinGecko public API). Built on Solana data — TailScout reads Solana tokens and pools only.</p>
+    <p>TailScout is an open-source research tool built for the Superteam Earn “Long Tail” hackathon (AI Agents track), 1–15 Dec 2026. Scores and signals are deterministic rules over live data — not a black-box model.</p>
+    <p><a href="https://github.com/hasannulhuda8" rel="noopener">GitHub</a> · Not financial advice. Long-tail tokens can lose all value; always verify on Solscan and do your own research.</p>
+  </div>
+</footer>
+
+<script src="app.js"></script>
+</body>
+</html>
