@@ -12,3 +12,8 @@ npm-debug.log*
 *.swp
 .idea/
 .vscode/
+
+# local design notes / harness config (never publish)
+DESIGN.md
+opencode.json
+.opencode/
