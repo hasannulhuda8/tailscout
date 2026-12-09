@@ -53,14 +53,10 @@ function securitySignal(score, security) {
   if (authorityActive) return "Caution";
 
   if (security.holders?.available === false || security.holders == null) {
-    const cautiousLabel = signal === "Avoid — paper-thin liquidity" ? signal : ({
-      "Hot — strong momentum, manageable risk": "Steady",
-      "Steady": "Hot but fragile",
-      "Hot but fragile": "Cooling",
-      "Cooling": "Avoid — paper-thin liquidity",
-      "Cooling — sharp 24h drop": "Avoid — paper-thin liquidity",
-    })[signal] || signal;
-    return `${cautiousLabel} (on-chain holder check unavailable)`;
+    // Cap, not step-down: Hot requires on-chain holder verification.
+    // Steady or lower keeps its own market meaning unchanged.
+    const capped = signal === "Hot — strong momentum, manageable risk" ? "Steady" : signal;
+    return `${capped} (on-chain holder check unavailable)`;
   }
 
   return signal;

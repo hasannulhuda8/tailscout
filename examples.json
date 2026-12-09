@@ -20,7 +20,7 @@
       "mint": "FEAsDMv3fMQqZSPBQN5qfCX1E3EBMqGDTQ4JEai1sfff",
       "name": "SATOSHI",
       "role": "new",
-      "expectedLabel": "Hot but fragile (on-chain holder check unavailable)",
+      "expectedLabel": "Steady (on-chain holder check unavailable)",
       "url": "https://hasannulhuda8.github.io/tailscout/?mint=FEAsDMv3fMQqZSPBQN5qfCX1E3EBMqGDTQ4JEai1sfff",
       "why": "Fresh pool from new_pools at selection, reserve above $10k, authorities revoked. Replaced 2039, whose liquidity drained within an hour of selection."
     },
