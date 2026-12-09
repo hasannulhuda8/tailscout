@@ -90,6 +90,30 @@
     return entry;
   }
 
+  async function readScheduledHolders(mint) {
+    try {
+      const url = new URL(`briefs/holders/${encodeURIComponent(mint)}.json?t=${Date.now()}`, document.baseURI);
+      const response = await fetch(url, { headers: { accept: "application/json" } });
+      if (!response.ok) return null;
+      const data = await response.json();
+      const validPct = (value) => value === null || Number.isFinite(value);
+      if (data?.mint !== mint || data.available !== true || !validPct(data.nonPoolPct) || !validPct(data.allAccountsPct)) return null;
+      return {
+        available: true,
+        emptySupply: data.emptySupply === true,
+        allAccountsPct: data.allAccountsPct,
+        nonPoolPct: data.nonPoolPct,
+        holders: Array.isArray(data.holders) ? data.holders : [],
+        nonPoolHolders: Array.isArray(data.holders) ? data.holders.filter((holder) => !/Pool|Program/.test(holder.classification || "")) : [],
+        sources: data.rpcEndpoint ? [data.rpcEndpoint] : [],
+        source: "scheduled-agent",
+        fetchedAt: data.fetchedAt,
+      };
+    } catch {
+      return null;
+    }
+  }
+
   const TOKEN_PROGRAM = "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA";
   const TOKEN_2022_PROGRAM = "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb";
   const SYSTEM_PROGRAM = "11111111111111111111111111111111";
@@ -299,6 +323,8 @@
         holderError: settled[1].status === "rejected" ? settled[1].reason?.message : null,
       };
     }
+    let finalHolderResult = holderResult;
+    if (!finalHolderResult?.available) finalHolderResult = await readScheduledHolders(mint);
     const flags = [];
     if (mintInfo.mintAuthority) flags.push("mintAuthorityActive");
     if (mintInfo.freezeAuthority) flags.push("freezeAuthorityActive");
@@ -307,20 +333,20 @@
     if (mintInfo.transferFeeBasisPoints > 0) flags.push("transferFeeNonZero");
     if (mintInfo.defaultAccountFrozen) flags.push("defaultAccountFrozen");
     if (mintInfo.mintCloseAuthority) flags.push("mintCloseAuthority");
-    if (holderResult?.nonPoolPct > 50) flags.push("top10NonPoolOver50");
-    else if (holderResult?.nonPoolPct > 30) flags.push("top10NonPoolOver30");
+    if (finalHolderResult?.nonPoolPct > 50) flags.push("top10NonPoolOver50");
+    else if (finalHolderResult?.nonPoolPct > 30) flags.push("top10NonPoolOver30");
     const extensionIncomplete = mintInfo.extensionsManual;
     const inspection = {
-      status: holderResult?.available && !extensionIncomplete ? "complete" : "partial",
+      status: finalHolderResult?.available && !extensionIncomplete ? "complete" : "partial",
       mint: mintInfo,
-      holders: holderResult,
+      holders: finalHolderResult,
       holderError: settled[1].status === "rejected" ? settled[1].reason?.message : null,
-      partial: !holderResult?.available || extensionIncomplete || mintInfo.stale,
+      partial: !finalHolderResult?.available || extensionIncomplete || mintInfo.stale,
       flags,
     };
-    if (holderResult && !mintInfo.stale) writeCache(mint, inspection, mintInfo.source);
+    if (holderResult?.available && !mintInfo.stale) writeCache(mint, inspection, mintInfo.source);
     return inspection;
   }
 
-  globalThis.TailSecurity = { rpc, readMint, readHolders, inspect, readCache, writeCache, cacheTtl: CACHE_TTL };
+  globalThis.TailSecurity = { rpc, readMint, readHolders, inspect, readCache, writeCache, readScheduledHolders, cacheTtl: CACHE_TTL };
 })();

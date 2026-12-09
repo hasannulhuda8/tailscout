@@ -1,0 +1,11 @@
+{
+  "mint": "6SjiDj8z9BrMdUCiYAYbJ4pqGM2ofpgWpKd8fuTG1qu8",
+  "fetchedAt": "2026-12-09T00:48:00.580Z",
+  "source": "scheduled-agent",
+  "rpcEndpoint": null,
+  "available": false,
+  "allAccountsPct": null,
+  "nonPoolPct": null,
+  "holders": [],
+  "error": "HTTP 429 from https://solana-rpc.publicnode.com"
+}
