@@ -19,21 +19,30 @@ const SEC_RULES = {
   permanentDelegate: 30,
   transferHook: 10,
   transferFeeNonZero: 10,
+  defaultAccountFrozen: 15,
+  mintCloseAuthority: 10,
   top10NonPoolOver50: 20,
   top10NonPoolOver30: 10,
 };
 
 function applySecurity(baseRisk, security) {
   if (!security || security.status === "failed") return { risk: baseRisk, incomplete: true, reasons: [] };
-  const reasons = (security.flags || []).filter((flag) => Object.hasOwn(SEC_RULES, flag)).map((key) => ({ key, pts: SEC_RULES[key] }));
+  const reasons = (security.flags || []).filter((flag) => Object.hasOwn(SEC_RULES, flag)).map((key) => ({ key, pts: SEC_RULES[key], effectivePts: SEC_RULES[key] }));
   const penalty = reasons.reduce((sum, reason) => sum + reason.pts, 0);
-  return { risk: Math.min(100, baseRisk + penalty), incomplete: Boolean(security.partial), reasons };
+  const risk = Math.min(100, baseRisk + penalty);
+  let unapplied = Math.max(0, penalty - (risk - baseRisk));
+  for (let i = reasons.length - 1; i >= 0 && unapplied > 0; i--) {
+    const reduction = Math.min(reasons[i].effectivePts, unapplied);
+    reasons[i].effectivePts -= reduction;
+    unapplied -= reduction;
+  }
+  return { risk, incomplete: Boolean(security.partial), reasons };
 }
 
 function securitySignal(score, security) {
   const signal = signalLabel(score);
   const flags = security?.flags || [];
-  const capped = security && (security.mintAuthorityActive || security.freezeAuthorityActive || security.permanentDelegate || flags.some((flag) => ["mintAuthorityActive", "freezeAuthorityActive", "permanentDelegate"].includes(flag)));
+  const capped = security && (security.mintAuthorityActive || security.freezeAuthorityActive || security.permanentDelegate || security.defaultAccountFrozen || flags.some((flag) => ["mintAuthorityActive", "freezeAuthorityActive", "permanentDelegate", "defaultAccountFrozen"].includes(flag)));
   const incomplete = security?.status === "failed" || security?.partial;
   const constrained = (capped || incomplete) && (signal === "Steady" || signal.startsWith("Hot")) ? "Caution" : signal;
   return incomplete ? `${constrained} (security check incomplete)` : constrained;

@@ -274,7 +274,7 @@ function renderSecurity(security, reasons, address) {
   } else row("Holder data", "Holder data is unavailable right now. Authority results are still valid.", false);
   if (security.holderError) rows.push(`<li class="muted">Holder check: ${esc(security.holderError)}</li>`);
   const status = security.partial ? `<p class="security-status">Security check incomplete${mint.stale ? ` — fallback data from ${new Date(mint.fetchedAt).toLocaleString("en-US", { timeZone: "Asia/Jakarta" })} WIB` : ""}</p>` : `<p class="security-status">Security check complete</p>`;
-  const why = reasons.length ? `<div class="security-why"><strong>Why this score?</strong><ul>${reasons.map((reason) => `<li>${esc(reason.key)}: +${reason.pts} Risk points</li>`).join("")}</ul></div>` : "";
+  const why = reasons.length ? `<div class="security-why"><strong>Why this score?</strong><ul>${reasons.map((reason) => `<li>${esc(reason.key)}: +${reason.effectivePts ?? reason.pts} Risk points</li>`).join("")}</ul></div>` : "";
   const sourceText = `Source: ${sourceLink} · ${docsLink} · <a href="https://solscan.io/token/${encodeURIComponent(address)}" target="_blank" rel="noopener">Solscan</a>${mint.source ? ` · <a href="${esc(mint.source)}" target="_blank" rel="noopener">RPC endpoint</a>` : ""}`;
   box.innerHTML = `<h3>On-Chain Security</h3>${status}<ul>${rows.join("")}</ul>${why}<p class="muted small">Pool accounts hold tokens for trading, not for one person. We separate them to avoid misleading concentration numbers. Pool labels are estimates based on on-chain data and GeckoTerminal.</p><p class="muted small">This check is helpful, but it does not guarantee a token is safe.</p><p class="small">${sourceText}</p>`;
 }

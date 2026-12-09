@@ -305,6 +305,8 @@
     if (mintInfo.permanentDelegate) flags.push("permanentDelegate");
     if (mintInfo.transferHook) flags.push("transferHook");
     if (mintInfo.transferFeeBasisPoints > 0) flags.push("transferFeeNonZero");
+    if (mintInfo.defaultAccountFrozen) flags.push("defaultAccountFrozen");
+    if (mintInfo.mintCloseAuthority) flags.push("mintCloseAuthority");
     if (holderResult?.nonPoolPct > 50) flags.push("top10NonPoolOver50");
     else if (holderResult?.nonPoolPct > 30) flags.push("top10NonPoolOver30");
     const extensionIncomplete = mintInfo.extensionsManual;
