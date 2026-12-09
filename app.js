@@ -8,6 +8,7 @@ const CG = "https://api.coingecko.com/api/v3";
 const SOL_MINT = "So11111111111111111111111111111111111111112";
 const CACHE_TTL = 60_000;
 const cache = new Map(); // url -> {at, data}
+const initialMint = new URLSearchParams(window.location.search).get("mint");
 
 const $ = (id) => document.getElementById(id);
 const num = (v) => (v === null || v === undefined || v === "" ? NaN : Number(v));
@@ -496,3 +497,7 @@ loadLatestBrief();
 loadBriefArchive();
 const briefParam = new URLSearchParams(window.location.search).get("brief");
 if (briefParam) loadDatedBrief(briefParam);
+if (initialMint) {
+  $("addressInput").value = initialMint;
+  analyse(initialMint);
+}
