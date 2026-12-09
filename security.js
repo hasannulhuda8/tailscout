@@ -159,7 +159,7 @@
     const transferHook = extensionState(extensions, "transferHook");
     const defaultAccountState = extensionState(extensions, "defaultAccountState");
     const mintCloseAuthority = extensionState(extensions, "mintCloseAuthority");
-    const extensionsReadable = true;
+    const extensionsReadable = !isToken2022 || info.extensions == null || Array.isArray(info.extensions);
 
     return {
       mintAuthority: info.mintAuthority ?? null,
