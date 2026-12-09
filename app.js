@@ -465,7 +465,7 @@ async function loadDatedBrief(date) {
     if (response.status === 404) throw new Error("No brief is available for this date.");
     if (!response.ok) throw new Error(`Brief could not be loaded (HTTP ${response.status}).`);
     const brief = await response.json();
-    view.innerHTML = `<h3>Daily Brief — ${esc(date)}</h3><p class="muted small">Generated ${esc(briefDateLabel(brief.generatedAt))} · ${brief.runUrl ? `<a href="${esc(brief.runUrl)}" target="_blank" rel="noopener">View run log</a>` : "Automated run"}</p>${briefScoreRows("Trending pools", brief.trending)}${briefScoreRows("New pools", brief.newPools)}<p class="muted small">Sources: ${(brief.sources || []).map((source) => `<a href="${esc(source)}" target="_blank" rel="noopener">GeckoTerminal</a>`).join(" · ")}</p>`;
+    view.innerHTML = `<h3>Daily Brief — ${esc(date)}</h3><p class="muted small">Generated ${esc(briefDateLabel(brief.generatedAt))} · ${brief.runUrl ? `<a href="${esc(brief.runUrl)}" target="_blank" rel="noopener">View run log</a>` : "Automated run"}</p>${brief.labelNote ? `<p class="muted small">${esc(brief.labelNote)}</p>` : ""}${briefScoreRows("Trending pools", brief.trending)}${briefScoreRows("New pools", brief.newPools)}<p class="muted small">Sources: ${(brief.sources || []).map((source) => `<a href="${esc(source)}" target="_blank" rel="noopener">GeckoTerminal</a>`).join(" · ")}</p>`;
   } catch (error) {
     view.innerHTML = `<p class="error">${esc(error.message)}</p>`;
   }
@@ -505,6 +505,9 @@ loadNewPools();
 loadLatestBrief();
 loadBriefArchive();
 const briefParam = new URLSearchParams(window.location.search).get("brief");
+if (new URLSearchParams(window.location.search).get("view") === "new") {
+  document.getElementById("newPoolsCard")?.scrollIntoView({ behavior: "smooth" });
+}
 if (briefParam) loadDatedBrief(briefParam);
 if (initialMint) {
   $("addressInput").value = initialMint;

@@ -26,7 +26,8 @@ function scoredPools(pools) {
     const poolId = pool.id || "";
     return {
       ...score,
-      label: signalLabel(score),
+      // Brief runs no on-chain check, so Hot is withheld here too (cap at Steady).
+      label: signalLabel(score) === "Hot — strong momentum, manageable risk" ? "Steady" : signalLabel(score),
       poolName: pool.attributes?.name || "Unnamed pool",
       poolAddress: pool.attributes?.address || (poolId.startsWith("solana_") ? poolId.slice(7) : poolId),
       mintAddress: baseTokenId.startsWith("solana_") ? baseTokenId.slice(7) : baseTokenId,
@@ -55,6 +56,7 @@ const brief = {
   trigger: env.GITHUB_EVENT_NAME || "local",
   runUrl: `${env.GITHUB_SERVER_URL || "https://github.com"}/${env.GITHUB_REPOSITORY || ""}/actions/runs/${env.GITHUB_RUN_ID || ""}`,
   sources: [trending.url, fresh.url],
+  labelNote: "Labels are market-based; on-chain security not checked in brief. Open token in app for full check.",
   trending: scoredPools(trending.json.data),
   newPools: scoredPools(fresh.json.data),
 };
