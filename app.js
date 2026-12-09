@@ -441,7 +441,11 @@ async function loadLatestBrief() {
 
 function briefScoreRows(title, pools) {
   if (!Array.isArray(pools) || !pools.length) return "";
-  return `<h3>${esc(title)}</h3><div class="table-wrap"><table><thead><tr><th>#</th><th>Signal</th><th>Momentum</th><th>Activity</th><th>Liquidity</th><th>Risk</th><th>Reserve</th></tr></thead><tbody>${pools.map((pool, i) => `<tr><td>${i + 1}</td><td>${esc(pool.label || "Unlabelled")}</td><td>${esc(pool.momentum ?? "n/a")}/100</td><td>${esc(pool.activity ?? "n/a")}/100</td><td>${esc(pool.liquidity ?? "n/a")}/100</td><td>${esc(pool.risk ?? "n/a")}/100</td><td>${fmtUSD(pool.reserve)}</td></tr>`).join("")}</tbody></table></div>`;
+  return `<h3>${esc(title)}</h3><div class="table-wrap"><table><thead><tr><th>#</th><th>Pool</th><th>Signal</th><th>Momentum</th><th>Activity</th><th>Liquidity</th><th>Risk</th><th>Reserve</th></tr></thead><tbody>${pools.map((pool, i) => {
+    const mint = pool.mintAddress || "";
+    const poolCell = mint ? `<a href="?mint=${encodeURIComponent(mint)}">${esc(pool.poolName || pool.label || "Unnamed pool")}</a>` : esc(pool.poolName || pool.label || "Unnamed pool");
+    return `<tr><td>${i + 1}</td><td>${poolCell}</td><td class="brief-signal">${esc(pool.label || pool.signal || "Unlabelled")}</td><td>${esc(pool.momentum ?? "n/a")}/100</td><td>${esc(pool.activity ?? "n/a")}/100</td><td>${esc(pool.liquidity ?? "n/a")}/100</td><td>${esc(pool.risk ?? "n/a")}/100</td><td>${fmtUSD(pool.reserve)}</td></tr>`;
+  }).join("")}</tbody></table></div>`;
 }
 
 async function loadDatedBrief(date) {

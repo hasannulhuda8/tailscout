@@ -22,7 +22,15 @@ async function get(path) {
 function scoredPools(pools) {
   return pools.map((pool) => {
     const score = scorePool(pool, Date.now());
-    return { ...score, label: signalLabel(score) };
+    const baseTokenId = pool.relationships?.base_token?.data?.id || "";
+    const poolId = pool.id || "";
+    return {
+      ...score,
+      label: signalLabel(score),
+      poolName: pool.attributes?.name || "Unnamed pool",
+      poolAddress: pool.attributes?.address || (poolId.startsWith("solana_") ? poolId.slice(7) : poolId),
+      mintAddress: baseTokenId.startsWith("solana_") ? baseTokenId.slice(7) : baseTokenId,
+    };
   });
 }
 

@@ -74,8 +74,10 @@ textarea{width:100%;background:var(--card2);color:var(--text);border:1px solid v
 .auto-brief,.brief-archive,.brief-view{margin:12px 0;padding:12px;background:var(--card2);border:1px solid var(--border);border-radius:10px}
 .brief-archive a{margin-right:10px;white-space:nowrap}
 .brief-view h3{margin:8px 0}
-.brief-view table{font-size:.85rem}
-.brief-view th,.brief-view td{white-space:normal}
+.brief-view .table-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.brief-view table{font-size:.85rem;min-width:760px}
+.brief-view th,.brief-view td{white-space:nowrap}
+.brief-view .brief-signal{white-space:normal;min-width:220px;max-width:300px;overflow-wrap:anywhere}
 .stale-tag{color:var(--warn);font-weight:700}
 .site-footer{border-top:1px solid var(--border);color:var(--muted);padding:22px 0 34px;font-size:.9rem;margin-top:10px}
 @media (max-width:640px){ h1{font-size:1.6rem} .card{padding:16px} }
