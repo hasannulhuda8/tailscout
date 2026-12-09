@@ -90,30 +90,6 @@
     return entry;
   }
 
-  async function readScheduledHolders(mint) {
-    try {
-      const url = new URL(`briefs/holders/${encodeURIComponent(mint)}.json?t=${Date.now()}`, document.baseURI);
-      const response = await fetch(url, { headers: { accept: "application/json" } });
-      if (!response.ok) return null;
-      const data = await response.json();
-      const validPct = (value) => value === null || Number.isFinite(value);
-      if (data?.mint !== mint || data.available !== true || !validPct(data.nonPoolPct) || !validPct(data.allAccountsPct)) return null;
-      return {
-        available: true,
-        emptySupply: data.emptySupply === true,
-        allAccountsPct: data.allAccountsPct,
-        nonPoolPct: data.nonPoolPct,
-        holders: Array.isArray(data.holders) ? data.holders : [],
-        nonPoolHolders: Array.isArray(data.holders) ? data.holders.filter((holder) => !/Pool|Program/.test(holder.classification || "")) : [],
-        sources: data.rpcEndpoint ? [data.rpcEndpoint] : [],
-        source: "scheduled-agent",
-        fetchedAt: data.fetchedAt,
-      };
-    } catch {
-      return null;
-    }
-  }
-
   async function readGeckoHolderInfo(mint) {
     try {
       const response = await fetch(`https://api.geckoterminal.com/api/v2/networks/solana/tokens/${encodeURIComponent(mint)}/info`, { headers: { accept: "application/json" } });
@@ -340,7 +316,6 @@
       };
     }
     let finalHolderResult = holderResult;
-    if (!finalHolderResult?.available) finalHolderResult = await readScheduledHolders(mint);
     const gtHoldersInfo = finalHolderResult?.available ? null : await readGeckoHolderInfo(mint);
     const flags = [];
     if (mintInfo.mintAuthority) flags.push("mintAuthorityActive");
@@ -366,5 +341,5 @@
     return inspection;
   }
 
-  globalThis.TailSecurity = { rpc, readMint, readHolders, inspect, readCache, writeCache, readScheduledHolders, readGeckoHolderInfo, cacheTtl: CACHE_TTL };
+  globalThis.TailSecurity = { rpc, readMint, readHolders, inspect, readCache, writeCache, readGeckoHolderInfo, cacheTtl: CACHE_TTL };
 })();

@@ -60,7 +60,7 @@ function securitySignal(score, security) {
       "Cooling": "Avoid — paper-thin liquidity",
       "Cooling — sharp 24h drop": "Avoid — paper-thin liquidity",
     })[signal] || signal;
-    return `${cautiousLabel} (holder data unavailable)`;
+    return `${cautiousLabel} (on-chain holder check unavailable)`;
   }
 
   return signal;
