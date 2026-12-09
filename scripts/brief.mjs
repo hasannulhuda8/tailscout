@@ -52,6 +52,7 @@ const brief = {
   schemaVersion: 1,
   generatedAt: generatedAt.toISOString(),
   generator: "github-actions",
+  trigger: env.GITHUB_EVENT_NAME || "local",
   runUrl: `${env.GITHUB_SERVER_URL || "https://github.com"}/${env.GITHUB_REPOSITORY || ""}/actions/runs/${env.GITHUB_RUN_ID || ""}`,
   sources: [trending.url, fresh.url],
   trending: scoredPools(trending.json.data),

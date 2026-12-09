@@ -241,7 +241,7 @@ function renderSecurity(security, reasons, address) {
   }
   const gtInfo = security?.gtHoldersInfo;
   const gtHolderRow = gtInfo
-    ? `<li><strong>Holder information:</strong> Holders: ${fmtInt(gtInfo.count)} · Top 10 hold ${Number(gtInfo.top10Pct).toFixed(2)}% (GeckoTerminal, may include pool accounts; not used in Risk score)${gtInfo.lastUpdated ? ` · updated ${esc(gtInfo.lastUpdated)}` : ""}</li>`
+    ? `<li><strong>Holder information:</strong> Holders: ${fmtInt(gtInfo.count)} · Top 10 hold ${Number(gtInfo.top10Pct).toFixed(2)}% (<a href="https://api.geckoterminal.com/api/v2/networks/solana/tokens/${encodeURIComponent(address)}/info" target="_blank" rel="noopener">GeckoTerminal</a>, may include pool accounts; not used in Risk score)${gtInfo.lastUpdated ? ` · updated ${esc(gtInfo.lastUpdated)}` : ""}</li>`
     : "";
   if (!mint) {
     box.innerHTML = `<h3>On-Chain Security</h3><p class="security-status">Security check incomplete</p><p>${esc(security?.error || "On-chain check failed (public RPC may be busy). Try again.")}</p>${gtHolderRow ? `<ul>${gtHolderRow}</ul>` : ""}<a href="https://solscan.io/token/${encodeURIComponent(address)}" target="_blank" rel="noopener">Verify this mint on Solscan</a> <button id="retrySecurityBtn">Retry</button>`;
@@ -439,7 +439,7 @@ async function loadLatestBrief() {
     const ageMs = Date.now() - Date.parse(brief.generatedAt);
     if (!Number.isFinite(ageMs)) return;
     const stale = ageMs > 36 * 60 * 60 * 1000;
-    badge.innerHTML = `Created automatically by the scheduled agent · ${esc(briefDateLabel(brief.generatedAt))}${stale ? " · <span class='stale-tag'>Brief stale</span>" : ""} · ${brief.runUrl ? `<a href="${esc(brief.runUrl)}" target="_blank" rel="noopener">View run log</a>` : "Run log unavailable"} · <a href="?brief=${encodeURIComponent(brief.generatedAt.slice(0, 10))}">Brief archive</a>`;
+    badge.innerHTML = `${brief.trigger === "schedule" ? "Created automatically by the scheduled agent" : brief.trigger === "workflow_dispatch" ? "Created by a manually triggered run" : "Created automatically by the scheduled agent"} · ${esc(briefDateLabel(brief.generatedAt))}${stale ? " · <span class='stale-tag'>Brief stale</span>" : ""} · ${brief.runUrl ? `<a href="${esc(brief.runUrl)}" target="_blank" rel="noopener">View run log</a>` : "Run log unavailable"} · <a href="?brief=${encodeURIComponent(brief.generatedAt.slice(0, 10))}">Brief archive</a>`;
     badge.classList.remove("hidden");
   } catch { /* Missing or offline published briefs should not affect the app. */ }
 }

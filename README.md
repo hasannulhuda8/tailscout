@@ -11,9 +11,12 @@ Built for the **Superteam Earn "Long Tail" hackathon — AI Agents track** (Coin
 
 No install, no key. Click an example — the analysis runs automatically:
 
-- **Healthy:** [CATE](https://hasannulhuda8.github.io/tailscout/?mint=Ai66LHZG9MCzg1WKdawwqduVAXpNDUuV8M3uyq5ppump) — deep liquidity, authorities revoked.
-- **Risky:** [Poppy](https://hasannulhuda8.github.io/tailscout/?mint=6SjiDj8z9BrMdUCiYAYbJ4pqGM2ofpgWpKd8fuTG1qu8) — elevated market risk score.
-- **Brand new:** [YUGI](https://hasannulhuda8.github.io/tailscout/?mint=3D3vXe5qdmg82pScFV64Wveh8W4uchdWBd1CZiMZpump) — fresh pool, paper-thin liquidity.
+- **Healthy:** [CATE](https://hasannulhuda8.github.io/tailscout/?mint=Ai66LHZG9MCzg1WKdawwqduVAXpNDUuV8M3uyq5ppump) — deep liquidity, authorities revoked. Expected label: Steady.
+- **Risky:** [Poppy](https://hasannulhuda8.github.io/tailscout/?mint=6SjiDj8z9BrMdUCiYAYbJ4pqGM2ofpgWpKd8fuTG1qu8) — risk comes from the market (thin liquidity, sharp 24h drop), not from authority, which is revoked. Expected label: Avoid.
+- **Brand new:** [2039](https://hasannulhuda8.github.io/tailscout/?mint=J8Xkn37VrPDwwLWk5hX4eEMSXtDWKyVgUbHmXJaEz6Zw) — pool under an hour old when selected, reserve above $10k. Expected label: Hot but fragile.
+- **On-chain flags:** [PYUSD](https://hasannulhuda8.github.io/tailscout/?mint=2b1kV6DkPAnxd5ixfnxCpjxmKwqjjaYmCZfHsFu24GXo) — mint and freeze authority are active because this stablecoin is issuer-managed. This example shows how the flags work; it does not mean the token is a scam. Expected label: Caution.
+
+Examples selected 2026-12-09; scores and holder counts move fast, so only expected labels are listed. Labels run Hot > Steady > Hot but fragile > Cooling > Avoid. **Caution** sits outside that market order: it is the security cap applied when mint/freeze authority or a permanent delegate is active. Hot requires on-chain holder verification, which public RPC currently refuses without an API key, so labels step down one level with "(on-chain holder check unavailable)" until that changes. Holder figures shown from GeckoTerminal are information only and never change the label or Risk score.
 
 Or paste any Solana mint address into the app. Deep links work for any token: `?mint=<address>`.
 Examples verified 2026-12-09; long-tail tokens move fast, so scores will differ when you click.

@@ -1,1 +1,52 @@
-{"examples":[{"mint":"Ai66LHZG9MCzg1WKdawwqduVAXpNDUuV8M3uyq5ppump","name":"CATE","role":"healthy","url":"https://hasannulhuda8.github.io/tailscout/?mint=Ai66LHZG9MCzg1WKdawwqduVAXpNDUuV8M3uyq5ppump","why":"Deep liquidity (Liquidity 100/100, Risk 9/100 at verification), mint and freeze authority revoked, Token-2022."},{"mint":"6SjiDj8z9BrMdUCiYAYbJ4pqGM2ofpgWpKd8fuTG1qu8","name":"Poppy","role":"risky","url":"https://hasannulhuda8.github.io/tailscout/?mint=6SjiDj8z9BrMdUCiYAYbJ4pqGM2ofpgWpKd8fuTG1qu8","why":"Elevated market risk (Risk 62/100 at verification) despite revoked authorities — shows the market-risk side of the score."},{"mint":"3D3vXe5qdmg82pScFV64Wveh8W4uchdWBd1CZiMZpump","name":"YUGI","role":"new","url":"https://hasannulhuda8.github.io/tailscout/?mint=3D3vXe5qdmg82pScFV64Wveh8W4uchdWBd1CZiMZpump","why":"Brand-new pool with paper-thin liquidity (Risk 84/100, Liquidity 4/100 at verification)."}],"note":"Example tokens for the live app. Scores move fast in the long tail; authority status was verified on-chain on the date above. Recheck before relying on these examples.","verifiedAt":"2026-12-09"}
+{
+  "examples": [
+    {
+      "mint": "Ai66LHZG9MCzg1WKdawwqduVAXpNDUuV8M3uyq5ppump",
+      "name": "CATE",
+      "role": "healthy",
+      "expectedLabel": "Steady (on-chain holder check unavailable)",
+      "url": "https://hasannulhuda8.github.io/tailscout/?mint=Ai66LHZG9MCzg1WKdawwqduVAXpNDUuV8M3uyq5ppump",
+      "why": "Deep liquidity, mint and freeze authority revoked, Token-2022."
+    },
+    {
+      "mint": "6SjiDj8z9BrMdUCiYAYbJ4pqGM2ofpgWpKd8fuTG1qu8",
+      "name": "Poppy",
+      "role": "risky",
+      "expectedLabel": "Avoid",
+      "url": "https://hasannulhuda8.github.io/tailscout/?mint=6SjiDj8z9BrMdUCiYAYbJ4pqGM2ofpgWpKd8fuTG1qu8",
+      "why": "Market risk, not authority risk: thin liquidity, sharp 24h drop, young pool; authorities revoked."
+    },
+    {
+      "mint": "J8Xkn37VrPDwwLWk5hX4eEMSXtDWKyVgUbHmXJaEz6Zw",
+      "name": "2039",
+      "role": "new",
+      "expectedLabel": "Hot but fragile (on-chain holder check unavailable)",
+      "url": "https://hasannulhuda8.github.io/tailscout/?mint=J8Xkn37VrPDwwLWk5hX4eEMSXtDWKyVgUbHmXJaEz6Zw",
+      "why": "Pool under 1 hour old at selection, reserve above $10k, authorities revoked."
+    },
+    {
+      "mint": "2b1kV6DkPAnxd5ixfnxCpjxmKwqjjaYmCZfHsFu24GXo",
+      "name": "PYUSD",
+      "role": "on-chain-flags",
+      "expectedLabel": "Caution",
+      "url": "https://hasannulhuda8.github.io/tailscout/?mint=2b1kV6DkPAnxd5ixfnxCpjxmKwqjjaYmCZfHsFu24GXo",
+      "why": "Issuer-managed stablecoin: mint and freeze authority active, Token-2022 permanent delegate and transfer hook. Shows how the flags work; not a scam signal."
+    }
+  ],
+  "backups": [
+    {
+      "mint": "5zkUbCkw2ZKo2cwz8yNJ4tdiHjWvwkzF9uqCr7aqEyPN",
+      "name": "NEW",
+      "role": "new-backup",
+      "why": "Reserve above $10k, pool under 1 hour old at selection, authorities revoked."
+    },
+    {
+      "mint": "vc7uYdCXeZYvKzrvAzUqBptuoJRCxx2MXkXuEPjBaDf",
+      "name": "Democat",
+      "role": "new-backup",
+      "why": "Deepest pool reserve above $10k at selection, authorities revoked."
+    }
+  ],
+  "note": "Example tokens for the live app, selected 2026-12-09. Scores and holder counts move fast in the long tail, so only expected labels are recorded. Authority status verified on-chain at selection. Rechecked 2026-12-12 and 2026-12-15 (report only).",
+  "verifiedAt": "2026-12-09"
+}
