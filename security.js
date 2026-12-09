@@ -114,6 +114,21 @@
     }
   }
 
+  async function readGeckoHolderInfo(mint) {
+    try {
+      const response = await fetch(`https://api.geckoterminal.com/api/v2/networks/solana/tokens/${encodeURIComponent(mint)}/info`, { headers: { accept: "application/json" } });
+      if (!response.ok) return null;
+      const payload = await response.json();
+      const holders = payload?.data?.attributes?.holders;
+      const count = Number(holders?.count);
+      const top10 = Number(holders?.distribution_percentage?.top_10);
+      if (!Number.isFinite(count) || !Number.isFinite(top10)) return null;
+      return { count, top10Pct: top10, lastUpdated: holders.last_updated || null };
+    } catch {
+      return null;
+    }
+  }
+
   const TOKEN_PROGRAM = "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA";
   const TOKEN_2022_PROGRAM = "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb";
   const SYSTEM_PROGRAM = "11111111111111111111111111111111";
@@ -291,7 +306,7 @@
 
   async function inspect(mint, confirmedPools = []) {
     const cached = readCache(mint);
-    if (cached && !cached.stale && cached.data?.mint) {
+    if (cached && !cached.stale && cached.data?.mint && cached.data?.holders?.available) {
       const data = cached.data;
       return { ...data, mint: { ...data.mint, supplyBigInt: data.mint.supply == null ? null : BigInt(data.mint.supply), fetchedAt: cached.fetchedAt, stale: false }, fetchedAt: cached.fetchedAt, stale: false };
     }
@@ -300,7 +315,8 @@
     try {
       mintInfo = await mintPromise;
     } catch (error) {
-      return { status: "failed", error: error.message, mint: null, holders: null, partial: true, flags: [] };
+      const gtHoldersInfo = await readGeckoHolderInfo(mint);
+      return { status: "failed", error: error.message, mint: null, holders: null, gtHoldersInfo, partial: true, flags: [] };
     }
     if (mintInfo.stale && cached?.data?.mint) {
       const data = cached.data;
@@ -325,6 +341,7 @@
     }
     let finalHolderResult = holderResult;
     if (!finalHolderResult?.available) finalHolderResult = await readScheduledHolders(mint);
+    const gtHoldersInfo = finalHolderResult?.available ? null : await readGeckoHolderInfo(mint);
     const flags = [];
     if (mintInfo.mintAuthority) flags.push("mintAuthorityActive");
     if (mintInfo.freezeAuthority) flags.push("freezeAuthorityActive");
@@ -340,6 +357,7 @@
       status: finalHolderResult?.available && !extensionIncomplete ? "complete" : "partial",
       mint: mintInfo,
       holders: finalHolderResult,
+      gtHoldersInfo,
       holderError: settled[1].status === "rejected" ? settled[1].reason?.message : null,
       partial: !finalHolderResult?.available || extensionIncomplete || mintInfo.stale,
       flags,
@@ -348,5 +366,5 @@
     return inspection;
   }
 
-  globalThis.TailSecurity = { rpc, readMint, readHolders, inspect, readCache, writeCache, readScheduledHolders, cacheTtl: CACHE_TTL };
+  globalThis.TailSecurity = { rpc, readMint, readHolders, inspect, readCache, writeCache, readScheduledHolders, readGeckoHolderInfo, cacheTtl: CACHE_TTL };
 })();

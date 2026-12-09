@@ -86,7 +86,7 @@ async function fetchHolderData(mint, confirmedPools) {
   }
   if (typeof supplyText !== "string" || !/^\d+$/.test(supplyText)) throw new Error("Mint supply could not be read");
   const supply = BigInt(supplyText);
-  if (supply === 0n) return { available: true, allAccountsPct: null, nonPoolPct: null, holders: [], rpcEndpoint: mintResponse.endpoint };
+  if (supply === 0n) return { available: true, emptySupply: true, allAccountsPct: null, nonPoolPct: null, holders: [], rpcEndpoint: mintResponse.endpoint };
 
   const largestResponse = await rpc("getTokenLargestAccounts", [mint, { commitment: "confirmed" }]);
   const accounts = (largestResponse.result?.value || []).slice(0, 20);

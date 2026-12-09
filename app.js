@@ -239,8 +239,12 @@ function renderSecurity(security, reasons, address) {
     box.innerHTML = `<h3>On-Chain Security</h3><p class="security-status">Checking security…</p><p class="muted small">Signal labels stay provisional until this check finishes.</p>`;
     return;
   }
+  const gtInfo = security?.gtHoldersInfo;
+  const gtHolderRow = gtInfo
+    ? `<li><strong>Holder information:</strong> Holders: ${fmtInt(gtInfo.count)} · Top 10 hold ${Number(gtInfo.top10Pct).toFixed(2)}% (GeckoTerminal, may include pool accounts; not used in Risk score)${gtInfo.lastUpdated ? ` · updated ${esc(gtInfo.lastUpdated)}` : ""}</li>`
+    : "";
   if (!mint) {
-    box.innerHTML = `<h3>On-Chain Security</h3><p class="security-status">Security check incomplete</p><p>${esc(security?.error || "On-chain check failed (public RPC may be busy). Try again.")}</p><a href="https://solscan.io/token/${encodeURIComponent(address)}" target="_blank" rel="noopener">Verify this mint on Solscan</a> <button id="retrySecurityBtn">Retry</button>`;
+    box.innerHTML = `<h3>On-Chain Security</h3><p class="security-status">Security check incomplete</p><p>${esc(security?.error || "On-chain check failed (public RPC may be busy). Try again.")}</p>${gtHolderRow ? `<ul>${gtHolderRow}</ul>` : ""}<a href="https://solscan.io/token/${encodeURIComponent(address)}" target="_blank" rel="noopener">Verify this mint on Solscan</a> <button id="retrySecurityBtn">Retry</button>`;
     $("retrySecurityBtn").addEventListener("click", () => analyse(address));
     return;
   }
@@ -268,10 +272,11 @@ function renderSecurity(security, reasons, address) {
       row("Mint close authority", mint.mintCloseAuthority ? "A mint close authority is configured." : "No mint close authority was found.", Boolean(mint.mintCloseAuthority));
     }
   }
-  if (holders) {
+  if (holders?.available) {
     row("Top-10 concentration (all accounts)", holders.emptySupply ? "Supply is empty; concentration cannot be calculated." : `${holders.allAccountsPct.toFixed(2)}% of supply.`, false);
     row("Top-10 concentration (outside pools/programs)", holders.emptySupply ? "Supply is empty; concentration cannot be calculated." : `${holders.nonPoolPct.toFixed(2)}% of supply. Some tokens are held by a small number of wallets; selling could sharply lower the price.`, holders.nonPoolPct > 30);
   } else row("Holder data", "Holder data is unavailable right now. Authority results are still valid.", false, "⚠");
+  if (gtHolderRow) rows.push(gtHolderRow);
   if (security.holderError) rows.push(`<li class="muted">Holder check: ${esc(security.holderError)}</li>`);
   const scheduled = holders?.source === "scheduled-agent";
   const holderSourceStatus = scheduled ? `<p class="security-status">Holder data from the scheduled agent, ${new Date(holders.fetchedAt).toLocaleString("en-GB", { timeZone: "Asia/Jakarta", dateStyle: "medium", timeStyle: "short" })} WIB</p>` : "";
