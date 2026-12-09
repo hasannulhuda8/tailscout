@@ -42,10 +42,28 @@ function applySecurity(baseRisk, security) {
 function securitySignal(score, security) {
   const signal = signalLabel(score);
   const flags = security?.flags || [];
-  const capped = security && (security.mintAuthorityActive || security.freezeAuthorityActive || security.permanentDelegate || security.defaultAccountFrozen || flags.some((flag) => ["mintAuthorityActive", "freezeAuthorityActive", "permanentDelegate", "defaultAccountFrozen"].includes(flag)));
-  const incomplete = security?.status === "failed" || security?.partial;
-  const constrained = (capped || incomplete) && (signal === "Steady" || signal.startsWith("Hot")) ? "Caution" : signal;
-  return incomplete ? `${constrained} (security check incomplete)` : constrained;
+  const mint = security?.mint;
+  if (security?.status === "failed" || !mint) return "Caution (security check incomplete)";
+
+  const authorityActive = Boolean(
+    mint.mintAuthority || mint.freezeAuthority || mint.permanentDelegate || mint.defaultAccountFrozen ||
+    security.mintAuthorityActive || security.freezeAuthorityActive || security.permanentDelegate || security.defaultAccountFrozen ||
+    flags.some((flag) => ["mintAuthorityActive", "freezeAuthorityActive", "permanentDelegate", "defaultAccountFrozen"].includes(flag))
+  );
+  if (authorityActive) return "Caution";
+
+  if (security.holders?.available === false || security.holders == null) {
+    const cautiousLabel = signal === "Avoid — paper-thin liquidity" ? signal : ({
+      "Hot — strong momentum, manageable risk": "Steady",
+      "Steady": "Hot but fragile",
+      "Hot but fragile": "Cooling",
+      "Cooling": "Avoid — paper-thin liquidity",
+      "Cooling — sharp 24h drop": "Avoid — paper-thin liquidity",
+    })[signal] || signal;
+    return `${cautiousLabel} (holder data unavailable)`;
+  }
+
+  return signal;
 }
 
 // `now` is explicit so the same pool and timestamp always produce the same score.
