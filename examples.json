@@ -17,12 +17,12 @@
       "why": "Market risk, not authority risk: thin liquidity, sharp 24h drop, young pool; authorities revoked."
     },
     {
-      "mint": "J8Xkn37VrPDwwLWk5hX4eEMSXtDWKyVgUbHmXJaEz6Zw",
-      "name": "2039",
+      "mint": "FEAsDMv3fMQqZSPBQN5qfCX1E3EBMqGDTQ4JEai1sfff",
+      "name": "SATOSHI",
       "role": "new",
       "expectedLabel": "Hot but fragile (on-chain holder check unavailable)",
-      "url": "https://hasannulhuda8.github.io/tailscout/?mint=J8Xkn37VrPDwwLWk5hX4eEMSXtDWKyVgUbHmXJaEz6Zw",
-      "why": "Pool under 1 hour old at selection, reserve above $10k, authorities revoked."
+      "url": "https://hasannulhuda8.github.io/tailscout/?mint=FEAsDMv3fMQqZSPBQN5qfCX1E3EBMqGDTQ4JEai1sfff",
+      "why": "Fresh pool from new_pools at selection, reserve above $10k, authorities revoked. Replaced 2039, whose liquidity drained within an hour of selection."
     },
     {
       "mint": "2b1kV6DkPAnxd5ixfnxCpjxmKwqjjaYmCZfHsFu24GXo",
@@ -35,16 +35,16 @@
   ],
   "backups": [
     {
-      "mint": "5zkUbCkw2ZKo2cwz8yNJ4tdiHjWvwkzF9uqCr7aqEyPN",
-      "name": "NEW",
+      "mint": "2azd8FJQSJizH7saRbGu1RuRoc9wRHAcCXQotuLdKWsB",
+      "name": "MAXX",
       "role": "new-backup",
-      "why": "Reserve above $10k, pool under 1 hour old at selection, authorities revoked."
+      "why": "Reserve above $10k at selection, authorities revoked."
     },
     {
-      "mint": "vc7uYdCXeZYvKzrvAzUqBptuoJRCxx2MXkXuEPjBaDf",
-      "name": "Democat",
+      "mint": "3icBGHcPUeNr1Ffv832qN3qUBxa2spZXzmZHL8M33L3H",
+      "name": "SATOSHI (second mint)",
       "role": "new-backup",
-      "why": "Deepest pool reserve above $10k at selection, authorities revoked."
+      "why": "Reserve above $10k at selection, authorities revoked."
     }
   ],
   "note": "Example tokens for the live app, selected 2026-12-09. Scores and holder counts move fast in the long tail, so only expected labels are recorded. Authority status verified on-chain at selection. Rechecked 2026-12-12 and 2026-12-15 (report only).",
