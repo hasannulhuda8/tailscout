@@ -177,15 +177,32 @@
     const tokenAccountsResponse = await rpc("getMultipleAccounts", [accounts.map((account) => account.address), { encoding: "jsonParsed", commitment: "confirmed" }]);
     const tokenValues = tokenAccountsResponse.result?.value || [];
     const ownerMap = new Map();
+    let unreadableAccounts = 0;
     for (let i = 0; i < accounts.length; i++) {
       const tokenInfo = tokenValues[i]?.data?.parsed?.info;
       const owner = tokenInfo?.owner;
       const amount = accounts[i]?.amount;
-      if (typeof owner !== "string" || typeof amount !== "string" || !/^\d+$/.test(amount)) continue;
+      if (typeof owner !== "string" || typeof amount !== "string" || !/^\d+$/.test(amount)) {
+        unreadableAccounts++;
+        continue;
+      }
       const entry = ownerMap.get(owner) || { owner, amount: 0n, tokenAccounts: 0 };
       entry.amount += BigInt(amount);
       entry.tokenAccounts++;
       ownerMap.set(owner, entry);
+    }
+    if (unreadableAccounts) {
+      return {
+        available: false,
+        partial: true,
+        unreadableAccounts,
+        emptySupply: false,
+        allAccountsPct: null,
+        nonPoolPct: null,
+        holders: [],
+        nonPoolHolders: [],
+        sources: [...new Set([largestResponse.source, tokenAccountsResponse.source].filter(Boolean))],
+      };
     }
     const owners = [...ownerMap.keys()];
     const ownerAccountsResponse = owners.length
@@ -249,11 +266,11 @@
     else if (holderResult?.nonPoolPct > 30) flags.push("top10NonPoolOver30");
     const extensionIncomplete = mintInfo.extensionsManual;
     const inspection = {
-      status: holderResult && !extensionIncomplete ? "complete" : "partial",
+      status: holderResult?.available && !extensionIncomplete ? "complete" : "partial",
       mint: mintInfo,
       holders: holderResult,
       holderError: settled[1].status === "rejected" ? settled[1].reason?.message : null,
-      partial: !holderResult || extensionIncomplete || mintInfo.stale,
+      partial: !holderResult?.available || extensionIncomplete || mintInfo.stale,
       flags,
     };
     if (holderResult && !mintInfo.stale) writeCache(mint, inspection, mintInfo.source);
