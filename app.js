@@ -247,7 +247,7 @@ function renderSecurity(security, reasons, address) {
   const sourceLink = `<a href="https://solana.com/docs/rpc" target="_blank" rel="noopener">Solana RPC</a>`;
   const docsLink = `<a href="https://spl.solana.com/token-2022/extensions" target="_blank" rel="noopener">Token-2022 extensions</a>`;
   const rows = [];
-  const row = (title, text, active) => rows.push(`<li><strong>${active ? "⚠" : "✓"} ${title}:</strong> ${text}</li>`);
+  const row = (title, text, active, icon) => rows.push(`<li><strong>${icon || (active ? "⚠" : "✓")} ${title}:</strong> ${text}</li>`);
   if (mint.extensionsManual) {
     row("Permanent delegate", "Extensions cannot be read from base64 account data. Check manually.", true);
     row("Transfer fee", "Extensions cannot be read from base64 account data. Check manually.", true);
@@ -260,7 +260,7 @@ function renderSecurity(security, reasons, address) {
     row("Freeze authority", mint.freezeAuthority ? "A party can freeze tokens in your wallet so they cannot be sold." : "No freeze authority was found.", Boolean(mint.freezeAuthority));
     if (mint.tokenProgram === "Token-2022") {
       row("Permanent delegate", mint.permanentDelegate ? "A party can move or remove tokens from any wallet." : "No permanent delegate was found.", Boolean(mint.permanentDelegate));
-      if (mint.transferFeeBasisPoints != null) row("Transfer fee", mint.transferFeeBasisPoints ? `Each transfer is charged a ${((mint.transferFeeBasisPoints / 100)).toFixed(2)}% fee.` : "No transfer fee is configured.", mint.transferFeeBasisPoints > 0);
+      if (mint.transferFeeBasisPoints != null) row("Transfer fee", mint.transferFeeBasisPoints ? `Each transfer is charged a ${((mint.transferFeeBasisPoints / 100)).toFixed(2)}% fee${mint.transferFeeEstimated ? " (estimated; epoch unavailable)" : ""}.` : "No transfer fee is configured.", mint.transferFeeBasisPoints > 0);
       else row("Transfer fee", "Could not read this extension. Check manually.", true);
       if (mint.transferHook != null) row("Transfer hook", mint.transferHook ? "Another program controls transfers and may block them." : "No transfer hook was found.", mint.transferHook);
       else row("Transfer hook", "Could not read this extension. Check manually.", true);
@@ -271,7 +271,7 @@ function renderSecurity(security, reasons, address) {
   if (holders) {
     row("Top-10 concentration (all accounts)", holders.emptySupply ? "Supply is empty; concentration cannot be calculated." : `${holders.allAccountsPct.toFixed(2)}% of supply.`, false);
     row("Top-10 concentration (outside pools/programs)", holders.emptySupply ? "Supply is empty; concentration cannot be calculated." : `${holders.nonPoolPct.toFixed(2)}% of supply. Some tokens are held by a small number of wallets; selling could sharply lower the price.`, holders.nonPoolPct > 30);
-  } else row("Holder data", "Holder data is unavailable right now. Authority results are still valid.", false);
+  } else row("Holder data", "Holder data is unavailable right now. Authority results are still valid.", false, "⚠");
   if (security.holderError) rows.push(`<li class="muted">Holder check: ${esc(security.holderError)}</li>`);
   const status = security.partial ? `<p class="security-status">Security check incomplete${mint.stale ? ` — fallback data from ${new Date(mint.fetchedAt).toLocaleString("en-US", { timeZone: "Asia/Jakarta" })} WIB` : ""}</p>` : `<p class="security-status">Security check complete</p>`;
   const why = reasons.length ? `<div class="security-why"><strong>Why this score?</strong><ul>${reasons.map((reason) => `<li>${esc(reason.key)}: +${reason.effectivePts ?? reason.pts} Risk points</li>`).join("")}</ul></div>` : "";
