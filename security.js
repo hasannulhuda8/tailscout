@@ -40,6 +40,16 @@
           if (payload?.error) {
             const error = new Error(payload.error.message || "Solana RPC error");
             error.code = payload.error.code;
+            const code = Number(payload.error.code);
+            const retryable = code === 429 || code === -32005 || (code >= 500 && code <= 599);
+            if (retryable) {
+              lastError = error;
+              if (attempt === 0) {
+                await pause(1500);
+                continue;
+              }
+              break;
+            }
             error.fatal = true;
             throw error;
           }
@@ -87,7 +97,7 @@
     return extension != null && extension.state != null ? extension.state : null;
   }
 
-  function parseMint(result) {
+  async function parseMint(result) {
     const value = result?.value;
     if (value == null) throw new Error("Address not found on Solana.");
     const parsed = value.data?.parsed;
@@ -108,6 +118,7 @@
         dataFormat: "base64",
         permanentDelegate: null,
         transferFeeBasisPoints: null,
+        transferFeeEstimated: false,
         transferHook: null,
         defaultAccountFrozen: null,
         mintCloseAuthority: null,
@@ -123,12 +134,29 @@
     const extensions = isToken2022 && Array.isArray(info.extensions) ? info.extensions : [];
     const permanentDelegate = extensionState(extensions, "permanentDelegate");
     const transferFeeConfig = extensionState(extensions, "transferFeeConfig");
-    const newerTransferFee = transferFeeConfig?.newerTransferFee;
-    const transferFeeBasisPoints = newerTransferFee?.transferFeeBasisPoints;
+    let transferFeeBasisPoints = transferFeeConfig ? null : 0;
+    let transferFeeEstimated = false;
+    if (transferFeeConfig) {
+      const older = transferFeeConfig.olderTransferFee;
+      const newer = transferFeeConfig.newerTransferFee;
+      const olderBps = Number.isInteger(older?.transferFeeBasisPoints) ? older.transferFeeBasisPoints : null;
+      const newerBps = Number.isInteger(newer?.transferFeeBasisPoints) ? newer.transferFeeBasisPoints : null;
+      try {
+        const epochResponse = await rpc("getEpochInfo", [{ commitment: "confirmed" }]);
+        const epoch = Number(epochResponse.result?.epoch);
+        const newerEpoch = Number(newer?.epoch);
+        if (!Number.isFinite(epoch) || !Number.isFinite(newerEpoch)) throw new Error("Invalid epoch data");
+        transferFeeBasisPoints = epoch < newerEpoch ? olderBps : newerBps;
+      } catch {
+        const availableFees = [olderBps, newerBps].filter(Number.isInteger);
+        transferFeeBasisPoints = availableFees.length ? Math.max(...availableFees) : null;
+        transferFeeEstimated = true;
+      }
+    }
     const transferHook = extensionState(extensions, "transferHook");
     const defaultAccountState = extensionState(extensions, "defaultAccountState");
     const mintCloseAuthority = extensionState(extensions, "mintCloseAuthority");
-    const extensionsReadable = !isToken2022 || Array.isArray(info.extensions);
+    const extensionsReadable = true;
 
     return {
       mintAuthority: info.mintAuthority ?? null,
@@ -142,6 +170,7 @@
       extensionsManual: isToken2022 && !extensionsReadable,
       permanentDelegate: extensionsReadable ? permanentDelegate?.delegate != null : null,
       transferFeeBasisPoints: extensionsReadable && Number.isInteger(transferFeeBasisPoints) ? transferFeeBasisPoints : null,
+      transferFeeEstimated,
       transferHook: extensionsReadable ? transferHook?.programId != null : null,
       defaultAccountFrozen: extensionsReadable ? defaultAccountState?.accountState === "frozen" : null,
       mintCloseAuthority: extensionsReadable ? mintCloseAuthority?.closeAuthority ?? null : null,
@@ -154,7 +183,7 @@
     if (cached && !cached.stale) return { ...cachedMint, supplyBigInt: cachedMint.supply == null ? null : BigInt(cachedMint.supply), source: cached.source, fetchedAt: cached.fetchedAt, stale: false };
     try {
       const response = await rpc("getAccountInfo", [mint, { encoding: "jsonParsed", commitment: "confirmed" }]);
-      const data = parseMint(response.result);
+      const data = await parseMint(response.result);
       writeCache(mint, data, response.source);
       return { ...data, source: response.source, fetchedAt: Date.now(), stale: false };
     } catch (error) {
