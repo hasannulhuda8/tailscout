@@ -71,5 +71,11 @@ tbody tr:hover{background:var(--card2)}
 .watch-item{display:flex;justify-content:space-between;gap:10px;align-items:center;border:1px solid var(--border);background:var(--card2);border-radius:10px;padding:10px 14px;margin:8px 0;flex-wrap:wrap}
 .flag{color:var(--warn);font-weight:700}
 textarea{width:100%;background:var(--card2);color:var(--text);border:1px solid var(--border);border-radius:10px;padding:12px;margin-top:12px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.85rem}
+.auto-brief,.brief-archive,.brief-view{margin:12px 0;padding:12px;background:var(--card2);border:1px solid var(--border);border-radius:10px}
+.brief-archive a{margin-right:10px;white-space:nowrap}
+.brief-view h3{margin:8px 0}
+.brief-view table{font-size:.85rem}
+.brief-view th,.brief-view td{white-space:normal}
+.stale-tag{color:var(--warn);font-weight:700}
 .site-footer{border-top:1px solid var(--border);color:var(--muted);padding:22px 0 34px;font-size:.9rem;margin-top:10px}
 @media (max-width:640px){ h1{font-size:1.6rem} .card{padding:16px} }

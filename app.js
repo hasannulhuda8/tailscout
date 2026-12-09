@@ -406,6 +406,62 @@ function generateBrief() {
   out.classList.remove("hidden"); $("copyBriefBtn").classList.remove("hidden");
 }
 
+function briefDateLabel(iso) {
+  const date = new Date(iso);
+  return Number.isNaN(date.getTime()) ? "Unknown time" : `${date.toLocaleString("en-GB", { timeZone: "Asia/Jakarta", dateStyle: "medium", timeStyle: "short" })} WIB`;
+}
+
+async function loadBriefArchive() {
+  const archive = $("briefArchive");
+  try {
+    const response = await fetch("briefs/index.json?t=" + Date.now(), { headers: { accept: "application/json" } });
+    if (!response.ok) return;
+    const index = await response.json();
+    const dates = Array.isArray(index.dates) ? index.dates : Array.isArray(index) ? index : [];
+    if (!dates.length) return;
+    archive.innerHTML = `<strong>Brief archive:</strong> ${dates.filter((date) => /^\d{4}-\d{2}-\d{2}$/.test(date)).map((date) => `<a href="?brief=${encodeURIComponent(date)}">${esc(date)}</a>`).join("")}`;
+  } catch { /* Published briefs are optional. */ }
+}
+
+async function loadLatestBrief() {
+  const badge = $("autoBriefBadge");
+  try {
+    const response = await fetch("briefs/latest.json?t=" + Date.now(), { headers: { accept: "application/json" } });
+    if (response.status === 404) return;
+    if (!response.ok) return;
+    const brief = await response.json();
+    const ageMs = Date.now() - Date.parse(brief.generatedAt);
+    if (!Number.isFinite(ageMs)) return;
+    const stale = ageMs > 36 * 60 * 60 * 1000;
+    badge.innerHTML = `Created automatically by the scheduled agent · ${esc(briefDateLabel(brief.generatedAt))}${stale ? " · <span class='stale-tag'>Brief stale</span>" : ""} · ${brief.runUrl ? `<a href="${esc(brief.runUrl)}" target="_blank" rel="noopener">View run log</a>` : "Run log unavailable"} · <a href="?brief=${encodeURIComponent(brief.generatedAt.slice(0, 10))}">Brief archive</a>`;
+    badge.classList.remove("hidden");
+  } catch { /* Missing or offline published briefs should not affect the app. */ }
+}
+
+function briefScoreRows(title, pools) {
+  if (!Array.isArray(pools) || !pools.length) return "";
+  return `<h3>${esc(title)}</h3><div class="table-wrap"><table><thead><tr><th>#</th><th>Signal</th><th>Momentum</th><th>Activity</th><th>Liquidity</th><th>Risk</th><th>Reserve</th></tr></thead><tbody>${pools.map((pool, i) => `<tr><td>${i + 1}</td><td>${esc(pool.label || "Unlabelled")}</td><td>${esc(pool.momentum ?? "n/a")}/100</td><td>${esc(pool.activity ?? "n/a")}/100</td><td>${esc(pool.liquidity ?? "n/a")}/100</td><td>${esc(pool.risk ?? "n/a")}/100</td><td>${fmtUSD(pool.reserve)}</td></tr>`).join("")}</tbody></table></div>`;
+}
+
+async function loadDatedBrief(date) {
+  const view = $("briefView");
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+    view.innerHTML = "<p class='error'>Invalid brief date. Choose a date from the archive.</p>";
+    view.classList.remove("hidden");
+    return;
+  }
+  try {
+    const response = await fetch(`briefs/${encodeURIComponent(date)}.json?t=${Date.now()}`, { headers: { accept: "application/json" } });
+    if (response.status === 404) throw new Error("No brief is available for this date.");
+    if (!response.ok) throw new Error(`Brief could not be loaded (HTTP ${response.status}).`);
+    const brief = await response.json();
+    view.innerHTML = `<h3>Daily Brief — ${esc(date)}</h3><p class="muted small">Generated ${esc(briefDateLabel(brief.generatedAt))} · ${brief.runUrl ? `<a href="${esc(brief.runUrl)}" target="_blank" rel="noopener">View run log</a>` : "Automated run"}</p>${briefScoreRows("Trending pools", brief.trending)}${briefScoreRows("New pools", brief.newPools)}<p class="muted small">Sources: ${(brief.sources || []).map((source) => `<a href="${esc(source)}" target="_blank" rel="noopener">GeckoTerminal</a>`).join(" · ")}</p>`;
+  } catch (error) {
+    view.innerHTML = `<p class="error">${esc(error.message)}</p>`;
+  }
+  view.classList.remove("hidden");
+}
+
 /* ---------- Wiring ---------- */
 document.querySelectorAll(".preset").forEach((b) => b.addEventListener("click", () => {
   document.querySelectorAll(".preset").forEach((x) => x.classList.remove("active"));
@@ -436,3 +492,7 @@ $("copyBriefBtn").addEventListener("click", async () => {
 renderWatch();
 loadRadar();
 loadNewPools();
+loadLatestBrief();
+loadBriefArchive();
+const briefParam = new URLSearchParams(window.location.search).get("brief");
+if (briefParam) loadDatedBrief(briefParam);
