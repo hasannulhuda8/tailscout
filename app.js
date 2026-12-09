@@ -66,57 +66,7 @@ async function fetchJSON(url) {
 
 /* ---------- Measure: deterministic scores 0-100 ---------- */
 function measure(tokenAttr, pool) {
-  const a = pool?.attributes || {};
-  const pc = a.price_change_percentage || {};
-  const tx = (a.transactions || {}).h24 || {};
-  const vol = (a.volume_usd || {});
-  const reserve = num(a.reserve_in_usd);
-  const h1 = num(pc.h1), h6 = num(pc.h6), h24 = num(pc.h24);
-  const changes = ["m5", "m15", "m30", "h1", "h6", "h24"].map((k) => num(pc[k])).filter(isNum);
-  const spread = changes.length ? Math.max(...changes) - Math.min(...changes) : NaN;
-
-  // Momentum: weighted price change mapped through tanh so extremes saturate.
-  const wParts = [[h1, 0.2], [h6, 0.3], [h24, 0.5]].filter(([v]) => isNum(v));
-  const wSum = wParts.reduce((s, [, w]) => s + w, 0) || 1;
-  const weighted = wParts.reduce((s, [v, w]) => s + v * w, 0) / wSum;
-  const momentum = clamp(Math.round(50 + 50 * Math.tanh(weighted / 20)));
-
-  // Activity: log-scale blend of 24h volume, transactions and unique traders.
-  const volH24 = num(vol.h24), txTotal = (num(tx.buys) || 0) + (num(tx.sells) || 0), traders = num(tx.unique_traders);
-  const actParts = [];
-  if (isNum(volH24)) actParts.push(clamp((Math.log10(volH24 + 1) - 2) / 5 * 100));
-  if (txTotal > 0) actParts.push(clamp((Math.log10(txTotal + 1) - 1) / 3.5 * 100));
-  if (isNum(traders)) actParts.push(clamp((Math.log10(traders + 1) - 1) / 3 * 100));
-  const activity = actParts.length ? Math.round(actParts.reduce((s, v) => s + v, 0) / actParts.length) : 0;
-
-  // Liquidity: log scale, $1k -> 0, $1M -> 100.
-  const liquidity = isNum(reserve) && reserve > 0 ? Math.round(clamp((Math.log10(reserve) - 3) / 3 * 100)) : 0;
-  const liqTier = !isNum(reserve) ? "unknown" : reserve < 10_000 ? "fragile (<$10k)" : reserve < 50_000 ? "thin (<$50k)" : reserve < 250_000 ? "moderate (<$250k)" : "deep (≥$250k)";
-
-  // Buy pressure h24.
-  const buys = num(tx.buys) || 0, sells = num(tx.sells) || 0;
-  const buyPressure = buys + sells > 0 ? buys / (buys + sells) : NaN;
-
-  // Risk (higher = riskier): thin liquidity + young pool + volatility + one-sided flow + few traders.
-  const age = ageDays(a.pool_created_at);
-  let risk = 0;
-  risk += (100 - liquidity) * 0.35;
-  risk += !isNum(age) ? 15 : age < 1 ? 30 : age < 7 ? 22 : age < 30 ? 12 : 4;
-  if (isNum(spread)) risk += clamp(spread / 3, 0, 20);
-  if (isNum(buyPressure)) risk += Math.abs(buyPressure - 0.5) * 20; // 0..10
-  if (isNum(traders)) risk += traders < 20 ? 10 : traders < 100 ? 5 : 0;
-  risk = Math.round(clamp(risk));
-
-  // Signal label from rules, in priority order.
-  let signal;
-  if (isNum(reserve) && reserve < 10_000) signal = "Avoid — paper-thin liquidity";
-  else if (isNum(h24) && h24 <= -20) signal = "Cooling — sharp 24h drop";
-  else if (momentum >= 65 && risk >= 55) signal = "Hot but fragile";
-  else if (momentum >= 65) signal = "Hot — strong momentum, manageable risk";
-  else if (momentum <= 35) signal = "Cooling";
-  else signal = "Steady";
-
-  return { momentum, activity, liquidity, risk, signal, weighted, spread, buyPressure, reserve, liqTier, age, h1, h6, h24, volH24, txTotal, traders, buys, sells };
+  return globalThis.TailScore.scorePool(pool, Date.now());
 }
 
 /* ---------- Agent pipeline ---------- */

@@ -1,0 +1,58 @@
+"use strict";
+
+const scoreClamp = (v, lo = 0, hi = 100) => Math.min(hi, Math.max(lo, v));
+const scoreNum = (v) => (v === null || v === undefined || v === "" ? NaN : Number(v));
+const scoreIsNum = (v) => Number.isFinite(v);
+
+function signalLabel(score) {
+  if (scoreIsNum(score.reserve) && score.reserve < 10_000) return "Avoid — paper-thin liquidity";
+  if (scoreIsNum(score.h24) && score.h24 <= -20) return "Cooling — sharp 24h drop";
+  if (score.momentum >= 65 && score.risk >= 55) return "Hot but fragile";
+  if (score.momentum >= 65) return "Hot — strong momentum, manageable risk";
+  if (score.momentum <= 35) return "Cooling";
+  return "Steady";
+}
+
+// `now` is explicit so the same pool and timestamp always produce the same score.
+function scorePool(pool, now) {
+  const a = pool?.attributes || {};
+  const pc = a.price_change_percentage || {};
+  const tx = (a.transactions || {}).h24 || {};
+  const vol = a.volume_usd || {};
+  const reserve = scoreNum(a.reserve_in_usd);
+  const h1 = scoreNum(pc.h1), h6 = scoreNum(pc.h6), h24 = scoreNum(pc.h24);
+  const changes = ["m5", "m15", "m30", "h1", "h6", "h24"].map((k) => scoreNum(pc[k])).filter(scoreIsNum);
+  const spread = changes.length ? Math.max(...changes) - Math.min(...changes) : NaN;
+
+  const wParts = [[h1, 0.2], [h6, 0.3], [h24, 0.5]].filter(([v]) => scoreIsNum(v));
+  const wSum = wParts.reduce((s, [, w]) => s + w, 0) || 1;
+  const weighted = wParts.reduce((s, [v, w]) => s + v * w, 0) / wSum;
+  const momentum = scoreClamp(Math.round(50 + 50 * Math.tanh(weighted / 20)));
+
+  const volH24 = scoreNum(vol.h24), txTotal = (scoreNum(tx.buys) || 0) + (scoreNum(tx.sells) || 0), traders = scoreNum(tx.unique_traders);
+  const actParts = [];
+  if (scoreIsNum(volH24)) actParts.push(scoreClamp((Math.log10(volH24 + 1) - 2) / 5 * 100));
+  if (txTotal > 0) actParts.push(scoreClamp((Math.log10(txTotal + 1) - 1) / 3.5 * 100));
+  if (scoreIsNum(traders)) actParts.push(scoreClamp((Math.log10(traders + 1) - 1) / 3 * 100));
+  const activity = actParts.length ? Math.round(actParts.reduce((s, v) => s + v, 0) / actParts.length) : 0;
+
+  const liquidity = scoreIsNum(reserve) && reserve > 0 ? Math.round(scoreClamp((Math.log10(reserve) - 3) / 3 * 100)) : 0;
+  const liqTier = !scoreIsNum(reserve) ? "unknown" : reserve < 10_000 ? "fragile (<$10k)" : reserve < 50_000 ? "thin (<$50k)" : reserve < 250_000 ? "moderate (<$250k)" : "deep (≥$250k)";
+
+  const buys = scoreNum(tx.buys) || 0, sells = scoreNum(tx.sells) || 0;
+  const buyPressure = buys + sells > 0 ? buys / (buys + sells) : NaN;
+  const createdAt = Date.parse(a.pool_created_at);
+  const age = Number.isFinite(createdAt) && Number.isFinite(now) ? (now - createdAt) / 86_400_000 : NaN;
+  let risk = 0;
+  risk += (100 - liquidity) * 0.35;
+  risk += !scoreIsNum(age) ? 15 : age < 1 ? 30 : age < 7 ? 22 : age < 30 ? 12 : 4;
+  if (scoreIsNum(spread)) risk += scoreClamp(spread / 3, 0, 20);
+  if (scoreIsNum(buyPressure)) risk += Math.abs(buyPressure - 0.5) * 20;
+  if (scoreIsNum(traders)) risk += traders < 20 ? 10 : traders < 100 ? 5 : 0;
+  risk = Math.round(scoreClamp(risk));
+
+  const score = { momentum, activity, liquidity, risk, weighted, spread, buyPressure, reserve, liqTier, age, h1, h6, h24, volH24, txTotal, traders, buys, sells };
+  return { ...score, signal: signalLabel(score) };
+}
+
+globalThis.TailScore = { scorePool, signalLabel };
