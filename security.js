@@ -150,7 +150,8 @@
 
   async function readMint(mint) {
     const cached = readCache(mint);
-    if (cached && !cached.stale) return { ...cached.data, supplyBigInt: cached.data.supply == null ? null : BigInt(cached.data.supply), source: cached.source, fetchedAt: cached.fetchedAt, stale: false };
+    const cachedMint = cached?.data?.mint || cached?.data;
+    if (cached && !cached.stale) return { ...cachedMint, supplyBigInt: cachedMint.supply == null ? null : BigInt(cachedMint.supply), source: cached.source, fetchedAt: cached.fetchedAt, stale: false };
     try {
       const response = await rpc("getAccountInfo", [mint, { encoding: "jsonParsed", commitment: "confirmed" }]);
       const data = parseMint(response.result);
@@ -158,7 +159,7 @@
       return { ...data, source: response.source, fetchedAt: Date.now(), stale: false };
     } catch (error) {
       if (cached) {
-        return { ...cached.data, supplyBigInt: cached.data.supply == null ? null : BigInt(cached.data.supply), source: cached.source, fetchedAt: cached.fetchedAt, stale: true, cacheError: error.message };
+        return { ...cachedMint, supplyBigInt: cachedMint.supply == null ? null : BigInt(cachedMint.supply), source: cached.source, fetchedAt: cached.fetchedAt, stale: true, cacheError: error.message };
       }
       throw error;
     }
@@ -216,12 +217,21 @@
   }
 
   async function inspect(mint, confirmedPools = []) {
+    const cached = readCache(mint);
+    if (cached && !cached.stale && cached.data?.mint) {
+      const data = cached.data;
+      return { ...data, mint: { ...data.mint, supplyBigInt: data.mint.supply == null ? null : BigInt(data.mint.supply), fetchedAt: cached.fetchedAt, stale: false }, fetchedAt: cached.fetchedAt, stale: false };
+    }
     const mintPromise = readMint(mint);
     let mintInfo;
     try {
       mintInfo = await mintPromise;
     } catch (error) {
       return { status: "failed", error: error.message, mint: null, holders: null, partial: true, flags: [] };
+    }
+    if (mintInfo.stale && cached?.data?.mint) {
+      const data = cached.data;
+      return { ...data, mint: { ...data.mint, supplyBigInt: data.mint.supply == null ? null : BigInt(data.mint.supply), fetchedAt: cached.fetchedAt, stale: true, cacheError: mintInfo.cacheError }, fetchedAt: cached.fetchedAt, stale: true, partial: true };
     }
     if (mintInfo.supplyBigInt == null) {
       return { status: "partial", mint: mintInfo, holders: null, partial: true, flags: [], message: "Extensions cannot be read from base64 account data. Check manually." };
@@ -238,7 +248,7 @@
     if (holderResult?.nonPoolPct > 50) flags.push("top10NonPoolOver50");
     else if (holderResult?.nonPoolPct > 30) flags.push("top10NonPoolOver30");
     const extensionIncomplete = mintInfo.extensionsManual;
-    return {
+    const inspection = {
       status: holderResult && !extensionIncomplete ? "complete" : "partial",
       mint: mintInfo,
       holders: holderResult,
@@ -246,6 +256,8 @@
       partial: !holderResult || extensionIncomplete || mintInfo.stale,
       flags,
     };
+    if (holderResult && !mintInfo.stale) writeCache(mint, inspection, mintInfo.source);
+    return inspection;
   }
 
   globalThis.TailSecurity = { rpc, readMint, readHolders, inspect, readCache, writeCache, cacheTtl: CACHE_TTL };
