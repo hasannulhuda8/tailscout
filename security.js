@@ -213,8 +213,8 @@
     const holders = [...ownerMap.values()].map((holder, i) => {
       const accountOwner = ownerValues[i]?.owner ?? null;
       const confirmedPool = poolSet.has(holder.owner);
-      const classification = confirmedPool ? "Pool (confirmed)" : accountOwner === SYSTEM_PROGRAM ? "Wallet" : accountOwner == null ? "Program address (unverified)" : "Program/Pool (likely)";
-      return { ...holder, amount: holder.amount.toString(), classification, excludedFromNonPool: classification !== "Wallet" };
+      const classification = confirmedPool ? "Pool (confirmed)" : accountOwner === SYSTEM_PROGRAM ? "Wallet" : accountOwner == null ? "Wallet (unverified)" : "Program/Pool (likely)";
+      return { ...holder, amount: holder.amount.toString(), classification, excludedFromNonPool: confirmedPool || (accountOwner != null && accountOwner !== SYSTEM_PROGRAM) };
     }).sort((a, b) => {
       const left = BigInt(a.amount), right = BigInt(b.amount);
       return left === right ? 0 : left > right ? -1 : 1;
