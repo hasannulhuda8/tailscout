@@ -82,6 +82,9 @@
   }
 
   function writeCache(mint, data, source) {
+    const existing = readCache(mint);
+    const incomingIsComplete = data?.status === "complete" && data?.holders?.available;
+    if (existing?.data?.mint && !incomingIsComplete) return existing;
     const entry = { data, source, fetchedAt: Date.now() };
     try { localStorage.setItem(CACHE_PREFIX + mint, JSON.stringify(entry, (_key, value) => typeof value === "bigint" ? value.toString() : value)); } catch { /* Cache is optional. */ }
     return entry;
@@ -285,6 +288,17 @@
     const holdersPromise = readHolders(mint, mintInfo.supplyBigInt, confirmedPools);
     const settled = await Promise.allSettled([Promise.resolve(mintInfo), holdersPromise]);
     const holderResult = settled[1].status === "fulfilled" ? settled[1].value : null;
+    if (!holderResult?.available && cached?.data?.mint?.holders?.available) {
+      const data = cached.data;
+      return {
+        ...data,
+        mint: { ...data.mint, supplyBigInt: data.mint.supply == null ? null : BigInt(data.mint.supply), fetchedAt: cached.fetchedAt, stale: true },
+        fetchedAt: cached.fetchedAt,
+        stale: true,
+        partial: true,
+        holderError: settled[1].status === "rejected" ? settled[1].reason?.message : null,
+      };
+    }
     const flags = [];
     if (mintInfo.mintAuthority) flags.push("mintAuthorityActive");
     if (mintInfo.freezeAuthority) flags.push("freezeAuthorityActive");
