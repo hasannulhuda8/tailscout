@@ -79,6 +79,7 @@
 
   const TOKEN_PROGRAM = "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA";
   const TOKEN_2022_PROGRAM = "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb";
+  const SYSTEM_PROGRAM = "11111111111111111111111111111111";
 
   function extensionState(extensions, name) {
     if (!Array.isArray(extensions)) return null;
@@ -162,5 +163,56 @@
     }
   }
 
-  globalThis.TailSecurity = { rpc, readMint, readCache, writeCache, cacheTtl: CACHE_TTL };
+  const pctOfSupply = (part, supply) => supply === 0n ? null : Number((part * 10000n) / supply) / 100;
+
+  async function readHolders(mint, supplyValue, confirmedPools = []) {
+    const supply = typeof supplyValue === "bigint" ? supplyValue : BigInt(supplyValue);
+    if (supply === 0n) return { available: true, emptySupply: true, allAccountsPct: null, nonPoolPct: null, holders: [], sources: [] };
+    const largestResponse = await rpc("getTokenLargestAccounts", [mint, { commitment: "confirmed" }]);
+    const accounts = (largestResponse.result?.value || []).slice(0, 20);
+    if (!accounts.length) return { available: true, emptySupply: false, allAccountsPct: 0, nonPoolPct: 0, holders: [], sources: [largestResponse.source] };
+
+    const tokenAccountsResponse = await rpc("getMultipleAccounts", [accounts.map((account) => account.address), { encoding: "jsonParsed", commitment: "confirmed" }]);
+    const tokenValues = tokenAccountsResponse.result?.value || [];
+    const ownerMap = new Map();
+    for (let i = 0; i < accounts.length; i++) {
+      const tokenInfo = tokenValues[i]?.data?.parsed?.info;
+      const owner = tokenInfo?.owner;
+      const amount = accounts[i]?.amount;
+      if (typeof owner !== "string" || typeof amount !== "string" || !/^\d+$/.test(amount)) continue;
+      const entry = ownerMap.get(owner) || { owner, amount: 0n, tokenAccounts: 0 };
+      entry.amount += BigInt(amount);
+      entry.tokenAccounts++;
+      ownerMap.set(owner, entry);
+    }
+    const owners = [...ownerMap.keys()];
+    const ownerAccountsResponse = owners.length
+      ? await rpc("getMultipleAccounts", [owners, { encoding: "base64", commitment: "confirmed" }])
+      : { result: { value: [] }, source: null };
+    const ownerValues = ownerAccountsResponse.result?.value || [];
+    const poolSet = new Set(confirmedPools.filter((address) => typeof address === "string"));
+    const holders = [...ownerMap.values()].map((holder, i) => {
+      const accountOwner = ownerValues[i]?.owner ?? null;
+      const confirmedPool = poolSet.has(holder.owner);
+      const classification = confirmedPool ? "Pool (confirmed)" : accountOwner === SYSTEM_PROGRAM ? "Wallet" : accountOwner == null ? "Program address (unverified)" : "Program/Pool (likely)";
+      return { ...holder, amount: holder.amount.toString(), classification, excludedFromNonPool: classification !== "Wallet" };
+    }).sort((a, b) => {
+      const left = BigInt(a.amount), right = BigInt(b.amount);
+      return left === right ? 0 : left > right ? -1 : 1;
+    });
+    const topAll = holders.slice(0, 10);
+    const topNonPool = holders.filter((holder) => !holder.excludedFromNonPool).slice(0, 10);
+    const total = (list) => list.reduce((sum, holder) => sum + BigInt(holder.amount), 0n);
+    return {
+      available: true,
+      emptySupply: false,
+      allAccountsPct: pctOfSupply(total(topAll), supply),
+      nonPoolPct: pctOfSupply(total(topNonPool), supply),
+      holders: topAll,
+      nonPoolHolders: topNonPool,
+      sources: [...new Set([largestResponse.source, tokenAccountsResponse.source, ownerAccountsResponse.source].filter(Boolean))],
+    };
+  }
+
+  globalThis.TailSecurity = { rpc, readMint, readHolders, readCache, writeCache, cacheTtl: CACHE_TTL };
 })();
