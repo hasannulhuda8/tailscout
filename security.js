@@ -288,7 +288,7 @@
     const holdersPromise = readHolders(mint, mintInfo.supplyBigInt, confirmedPools);
     const settled = await Promise.allSettled([Promise.resolve(mintInfo), holdersPromise]);
     const holderResult = settled[1].status === "fulfilled" ? settled[1].value : null;
-    if (!holderResult?.available && cached?.data?.mint?.holders?.available) {
+    if (!holderResult?.available && cached?.data?.holders?.available) {
       const data = cached.data;
       return {
         ...data,
