@@ -36,6 +36,12 @@ button:disabled{opacity:.55;cursor:wait}
 .signal{font-weight:700;border-radius:10px;padding:10px 14px;border:1px solid var(--warn);color:var(--warn);text-align:center}
 .signal.good{border-color:var(--good);color:var(--good)}
 .signal.bad{border-color:var(--danger);color:var(--danger)}
+.security-card{margin:16px 0;padding:14px;background:var(--card2);border:1px solid var(--border);border-radius:10px}
+.security-card h3{margin:0 0 8px;font-size:1rem}
+.security-card ul{margin:8px 0;padding-left:22px}
+.security-card li{margin:6px 0}
+.security-status{font-weight:700;color:var(--warn)}
+.security-why{margin:10px 0 0;padding-top:10px;border-top:1px solid var(--border)}
 .score{margin:8px 0}
 .score label{display:flex;justify-content:space-between;font-size:.9rem;color:var(--muted)}
 .bar{height:10px;background:var(--card2);border-radius:999px;overflow:hidden;border:1px solid var(--border)}

@@ -128,6 +128,7 @@
     const transferHook = extensionState(extensions, "transferHook");
     const defaultAccountState = extensionState(extensions, "defaultAccountState");
     const mintCloseAuthority = extensionState(extensions, "mintCloseAuthority");
+    const extensionsReadable = !isToken2022 || Array.isArray(info.extensions);
 
     return {
       mintAuthority: info.mintAuthority ?? null,
@@ -137,13 +138,13 @@
       supplyBigInt: supply,
       owner: value.owner || null,
       tokenProgram: isToken2022 ? "Token-2022" : value.owner === TOKEN_PROGRAM ? "SPL Token" : "Unknown token program",
-        extensionsReadable: !isToken2022 || Array.isArray(parsed.info.extensions),
-        extensionsManual: isToken2022 && !Array.isArray(parsed.info.extensions),
-      permanentDelegate: permanentDelegate?.delegate != null,
-      transferFeeBasisPoints: Number.isInteger(transferFeeBasisPoints) ? transferFeeBasisPoints : null,
-      transferHook: transferHook?.programId != null,
-      defaultAccountFrozen: defaultAccountState?.accountState === "frozen",
-      mintCloseAuthority: mintCloseAuthority?.closeAuthority ?? null,
+      extensionsReadable,
+      extensionsManual: isToken2022 && !extensionsReadable,
+      permanentDelegate: extensionsReadable ? permanentDelegate?.delegate != null : null,
+      transferFeeBasisPoints: extensionsReadable && Number.isInteger(transferFeeBasisPoints) ? transferFeeBasisPoints : null,
+      transferHook: extensionsReadable ? transferHook?.programId != null : null,
+      defaultAccountFrozen: extensionsReadable ? defaultAccountState?.accountState === "frozen" : null,
+      mintCloseAuthority: extensionsReadable ? mintCloseAuthority?.closeAuthority ?? null : null,
     };
   }
 
@@ -214,5 +215,38 @@
     };
   }
 
-  globalThis.TailSecurity = { rpc, readMint, readHolders, readCache, writeCache, cacheTtl: CACHE_TTL };
+  async function inspect(mint, confirmedPools = []) {
+    const mintPromise = readMint(mint);
+    let mintInfo;
+    try {
+      mintInfo = await mintPromise;
+    } catch (error) {
+      return { status: "failed", error: error.message, mint: null, holders: null, partial: true, flags: [] };
+    }
+    if (mintInfo.supplyBigInt == null) {
+      return { status: "partial", mint: mintInfo, holders: null, partial: true, flags: [], message: "Extensions cannot be read from base64 account data. Check manually." };
+    }
+    const holdersPromise = readHolders(mint, mintInfo.supplyBigInt, confirmedPools);
+    const settled = await Promise.allSettled([Promise.resolve(mintInfo), holdersPromise]);
+    const holderResult = settled[1].status === "fulfilled" ? settled[1].value : null;
+    const flags = [];
+    if (mintInfo.mintAuthority) flags.push("mintAuthorityActive");
+    if (mintInfo.freezeAuthority) flags.push("freezeAuthorityActive");
+    if (mintInfo.permanentDelegate) flags.push("permanentDelegate");
+    if (mintInfo.transferHook) flags.push("transferHook");
+    if (mintInfo.transferFeeBasisPoints > 0) flags.push("transferFeeNonZero");
+    if (holderResult?.nonPoolPct > 50) flags.push("top10NonPoolOver50");
+    else if (holderResult?.nonPoolPct > 30) flags.push("top10NonPoolOver30");
+    const extensionIncomplete = mintInfo.extensionsManual;
+    return {
+      status: holderResult && !extensionIncomplete ? "complete" : "partial",
+      mint: mintInfo,
+      holders: holderResult,
+      holderError: settled[1].status === "rejected" ? settled[1].reason?.message : null,
+      partial: !holderResult || extensionIncomplete || mintInfo.stale,
+      flags,
+    };
+  }
+
+  globalThis.TailSecurity = { rpc, readMint, readHolders, inspect, readCache, writeCache, cacheTtl: CACHE_TTL };
 })();

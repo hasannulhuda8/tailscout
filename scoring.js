@@ -13,6 +13,32 @@ function signalLabel(score) {
   return "Steady";
 }
 
+const SEC_RULES = {
+  mintAuthorityActive: 25,
+  freezeAuthorityActive: 20,
+  permanentDelegate: 30,
+  transferHook: 10,
+  transferFeeNonZero: 10,
+  top10NonPoolOver50: 20,
+  top10NonPoolOver30: 10,
+};
+
+function applySecurity(baseRisk, security) {
+  if (!security || security.status === "failed") return { risk: baseRisk, incomplete: true, reasons: [] };
+  const reasons = (security.flags || []).filter((flag) => Object.hasOwn(SEC_RULES, flag)).map((key) => ({ key, pts: SEC_RULES[key] }));
+  const penalty = reasons.reduce((sum, reason) => sum + reason.pts, 0);
+  return { risk: Math.min(100, baseRisk + penalty), incomplete: Boolean(security.partial), reasons };
+}
+
+function securitySignal(score, security) {
+  const signal = signalLabel(score);
+  const flags = security?.flags || [];
+  const capped = security && (security.mintAuthorityActive || security.freezeAuthorityActive || security.permanentDelegate || flags.some((flag) => ["mintAuthorityActive", "freezeAuthorityActive", "permanentDelegate"].includes(flag)));
+  const incomplete = security?.status === "failed" || security?.partial;
+  const constrained = (capped || incomplete) && (signal === "Steady" || signal.startsWith("Hot")) ? "Caution" : signal;
+  return incomplete ? `${constrained} (security check incomplete)` : constrained;
+}
+
 // `now` is explicit so the same pool and timestamp always produce the same score.
 function scorePool(pool, now) {
   const a = pool?.attributes || {};
@@ -55,4 +81,4 @@ function scorePool(pool, now) {
   return { ...score, signal: signalLabel(score) };
 }
 
-globalThis.TailScore = { scorePool, signalLabel };
+globalThis.TailScore = { scorePool, signalLabel, SEC_RULES, applySecurity, securitySignal };

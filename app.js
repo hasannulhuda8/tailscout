@@ -129,6 +129,7 @@ async function analyse(input) {
     if (!pool) throw new Error("No liquidity pools found for this token on Solana — it may be untraded.");
     const pa = pool.attributes;
     logStep(steps, "Fetch", `Top pool: ${pa.name} on ${pool.relationships?.dex?.data?.id || "unknown DEX"} — reserve ${fmtUSD(pa.reserve_in_usd)}, created ${pa.pool_created_at || "unknown"}.`);
+    const securityTask = globalThis.TailSecurity.inspect(address, [pa.address].filter(Boolean)).catch((error) => ({ status: "failed", partial: true, flags: [], error: error.message }));
 
     let cgInfo = null;
     if (t.coingecko_coin_id) {
@@ -144,10 +145,19 @@ async function analyse(input) {
     const m = measure(t, pool);
     logStep(steps, "Measure", `Momentum ${m.momentum}/100 (weighted h1/h6/h24 change ${fmtPct(m.weighted)}); Activity ${m.activity}/100 (${fmtInt(m.txTotal)} txns, ${fmtInt(m.traders)} unique traders, ${fmtUSD(m.volH24)} vol h24 in top pool).`);
     logStep(steps, "Measure", `Liquidity ${m.liquidity}/100 — ${m.liqTier}, reserve ${fmtUSD(m.reserve)}. Buy pressure h24: ${isNum(m.buyPressure) ? Math.round(m.buyPressure * 100) + "% buys" : "n/a"} (${fmtInt(m.buys)} buys / ${fmtInt(m.sells)} sells). Pool age: ${isNum(m.age) ? m.age.toFixed(1) + " days" : "unknown"}. Volatility spread (m5–h24): ${isNum(m.spread) ? m.spread.toFixed(1) + " pts" : "n/a"}.`);
-    logStep(steps, "Reason", `Applying rules → Risk ${m.risk}/100 and signal "${m.signal}". Question focus: "${currentQuestion}".`);
+    const pendingAnalysis = { address, t, pool, m: { ...m, signal: "Checking security…" }, cgInfo, security: { status: "checking", partial: true, flags: [] } };
+    lastAnalysis = pendingAnalysis;
+    renderAnswer(pendingAnalysis);
+    const [geckoSettled, securitySettled] = await Promise.allSettled([Promise.resolve(cgInfo), securityTask]);
+    if (geckoSettled.status === "fulfilled") cgInfo = geckoSettled.value;
+    const security = securitySettled.status === "fulfilled" ? securitySettled.value : { status: "failed", partial: true, flags: [], error: securitySettled.reason?.message };
+    const securedRisk = globalThis.TailScore.applySecurity(m.risk, security);
+    const securedScore = { ...m, risk: securedRisk.risk };
+    securedScore.signal = globalThis.TailScore.securitySignal(securedScore, security);
+    logStep(steps, "Reason", `Applying market and on-chain rules → Risk ${securedScore.risk}/100 and signal "${securedScore.signal}". Question focus: "${currentQuestion}".`);
     logStep(steps, "Answer", "Composing the sourced answer below — every bullet carries the number it rests on.");
 
-    lastAnalysis = { address, t, pool, m, cgInfo };
+    lastAnalysis = { address, t, pool, m: securedScore, cgInfo, security, securityReasons: securedRisk.reasons };
     renderAnswer(lastAnalysis);
   } catch (e) {
     $("answerSections").innerHTML = `<div class="error">${esc(e.message)}</div>`;
@@ -158,7 +168,7 @@ async function analyse(input) {
   }
 }
 
-function renderAnswer({ address, t, pool, m, cgInfo }) {
+function renderAnswer({ address, t, pool, m, cgInfo, security = { status: "checking", partial: true, flags: [] }, securityReasons = [] }) {
   const pa = pool.attributes;
   const dex = pool.relationships?.dex?.data?.id || "unknown DEX";
   const cats = (cgInfo?.categories || []).filter(Boolean).slice(0, 4);
@@ -177,6 +187,8 @@ function renderAnswer({ address, t, pool, m, cgInfo }) {
   const badge = $("signalBadge");
   badge.textContent = m.signal;
   badge.className = "signal" + (m.signal.startsWith("Avoid") || m.signal.startsWith("Cooling — sharp") ? " bad" : m.signal.startsWith("Hot —") || m.signal === "Steady" ? " good" : "");
+
+  renderSecurity(security, securityReasons, address);
 
   const bar = (label, v, cls = "") => `<div class="score"><label><span>${label}</span><span>${v}/100</span></label><div class="bar ${cls}"><div style="width:${v}%"></div></div></div>`;
   $("scoreBars").innerHTML = bar("Momentum", m.momentum) + bar("Activity", m.activity) + bar("Liquidity", m.liquidity) + bar("Risk (higher = riskier)", m.risk, "risk");
@@ -216,6 +228,54 @@ function renderAnswer({ address, t, pool, m, cgInfo }) {
     ])],
   ];
   $("answerSections").innerHTML = sections.map(([h, b]) => `<div class="answer-section"><h4>${h}</h4>${b}</div>`).join("");
+}
+
+function renderSecurity(security, reasons, address) {
+  const box = $("securityCard");
+  const mint = security?.mint;
+  const holders = security?.holders;
+  if (security?.status === "checking") {
+    box.innerHTML = `<h3>On-Chain Security</h3><p class="security-status">Checking security…</p><p class="muted small">Signal labels stay provisional until this check finishes.</p>`;
+    return;
+  }
+  if (!mint) {
+    box.innerHTML = `<h3>On-Chain Security</h3><p class="security-status">Security check incomplete</p><p>${esc(security?.error || "On-chain check failed (public RPC may be busy). Try again.")}</p><a href="https://solscan.io/token/${encodeURIComponent(address)}" target="_blank" rel="noopener">Verify this mint on Solscan</a> <button id="retrySecurityBtn">Retry</button>`;
+    $("retrySecurityBtn").addEventListener("click", () => analyse(address));
+    return;
+  }
+  const sourceLink = `<a href="https://solana.com/docs/rpc" target="_blank" rel="noopener">Solana RPC</a>`;
+  const docsLink = `<a href="https://spl.solana.com/token-2022/extensions" target="_blank" rel="noopener">Token-2022 extensions</a>`;
+  const rows = [];
+  const row = (title, text, active) => rows.push(`<li><strong>${active ? "⚠" : "✓"} ${title}:</strong> ${text}</li>`);
+  if (mint.extensionsManual) {
+    row("Permanent delegate", "Extensions cannot be read from base64 account data. Check manually.", true);
+    row("Transfer fee", "Extensions cannot be read from base64 account data. Check manually.", true);
+    row("Transfer hook", "Extensions cannot be read from base64 account data. Check manually.", true);
+    row("Default account state", "Extensions cannot be read from base64 account data. Check manually.", true);
+    row("Mint close authority", "Extensions cannot be read from base64 account data. Check manually.", true);
+  }
+  else {
+    row("Mint authority", mint.mintAuthority ? "The token creator can still mint new tokens at any time, which can dilute your holdings." : "The token supply is locked and cannot be increased.", Boolean(mint.mintAuthority));
+    row("Freeze authority", mint.freezeAuthority ? "A party can freeze tokens in your wallet so they cannot be sold." : "No freeze authority was found.", Boolean(mint.freezeAuthority));
+    if (mint.tokenProgram === "Token-2022") {
+      row("Permanent delegate", mint.permanentDelegate ? "A party can move or remove tokens from any wallet." : "No permanent delegate was found.", Boolean(mint.permanentDelegate));
+      if (mint.transferFeeBasisPoints != null) row("Transfer fee", mint.transferFeeBasisPoints ? `Each transfer is charged a ${((mint.transferFeeBasisPoints / 100)).toFixed(2)}% fee.` : "No transfer fee is configured.", mint.transferFeeBasisPoints > 0);
+      else row("Transfer fee", "Could not read this extension. Check manually.", true);
+      if (mint.transferHook != null) row("Transfer hook", mint.transferHook ? "Another program controls transfers and may block them." : "No transfer hook was found.", mint.transferHook);
+      else row("Transfer hook", "Could not read this extension. Check manually.", true);
+      if (mint.defaultAccountFrozen != null) row("Default account state", mint.defaultAccountFrozen ? "New accounts start frozen." : "New accounts do not start frozen.", mint.defaultAccountFrozen);
+      row("Mint close authority", mint.mintCloseAuthority ? "A mint close authority is configured." : "No mint close authority was found.", Boolean(mint.mintCloseAuthority));
+    }
+  }
+  if (holders) {
+    row("Top-10 concentration (all accounts)", holders.emptySupply ? "Supply is empty; concentration cannot be calculated." : `${holders.allAccountsPct.toFixed(2)}% of supply.`, false);
+    row("Top-10 concentration (outside pools/programs)", holders.emptySupply ? "Supply is empty; concentration cannot be calculated." : `${holders.nonPoolPct.toFixed(2)}% of supply. Some tokens are held by a small number of wallets; selling could sharply lower the price.`, holders.nonPoolPct > 30);
+  } else row("Holder data", "Holder data is unavailable right now. Authority results are still valid.", false);
+  if (security.holderError) rows.push(`<li class="muted">Holder check: ${esc(security.holderError)}</li>`);
+  const status = security.partial ? `<p class="security-status">Security check incomplete${mint.stale ? ` — fallback data from ${new Date(mint.fetchedAt).toLocaleString("en-US", { timeZone: "Asia/Jakarta" })} WIB` : ""}</p>` : `<p class="security-status">Security check complete</p>`;
+  const why = reasons.length ? `<div class="security-why"><strong>Why this score?</strong><ul>${reasons.map((reason) => `<li>${esc(reason.key)}: +${reason.pts} Risk points</li>`).join("")}</ul></div>` : "";
+  const sourceText = `Source: ${sourceLink} · ${docsLink} · <a href="https://solscan.io/token/${encodeURIComponent(address)}" target="_blank" rel="noopener">Solscan</a>${mint.source ? ` · <a href="${esc(mint.source)}" target="_blank" rel="noopener">RPC endpoint</a>` : ""}`;
+  box.innerHTML = `<h3>On-Chain Security</h3>${status}<ul>${rows.join("")}</ul>${why}<p class="muted small">Pool accounts hold tokens for trading, not for one person. We separate them to avoid misleading concentration numbers. Pool labels are estimates based on on-chain data and GeckoTerminal.</p><p class="muted small">This check is helpful, but it does not guarantee a token is safe.</p><p class="small">${sourceText}</p>`;
 }
 
 /* ---------- Radar & New Pools ---------- */
