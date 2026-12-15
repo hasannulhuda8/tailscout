@@ -9,20 +9,12 @@
       "why": "Deep liquidity, mint and freeze authority revoked, Token-2022."
     },
     {
-      "mint": "6SjiDj8z9BrMdUCiYAYbJ4pqGM2ofpgWpKd8fuTG1qu8",
-      "name": "Poppy",
+      "mint": "BfYb7sdw9kLajKh4iRdtD4LT2bGgjN5k2MV7mPJ1ETCH",
+      "name": "BCAT",
       "role": "risky",
-      "expectedLabel": "Avoid",
-      "url": "https://hasannulhuda8.github.io/tailscout/?mint=6SjiDj8z9BrMdUCiYAYbJ4pqGM2ofpgWpKd8fuTG1qu8",
-      "why": "Market risk, not authority risk: thin liquidity, sharp 24h drop, young pool; authorities revoked."
-    },
-    {
-      "mint": "FEAsDMv3fMQqZSPBQN5qfCX1E3EBMqGDTQ4JEai1sfff",
-      "name": "SATOSHI",
-      "role": "new",
-      "expectedLabel": "Steady (on-chain holder check unavailable)",
-      "url": "https://hasannulhuda8.github.io/tailscout/?mint=FEAsDMv3fMQqZSPBQN5qfCX1E3EBMqGDTQ4JEai1sfff",
-      "why": "Fresh pool from new_pools at selection, reserve above $10k, authorities revoked. Replaced 2039, whose liquidity drained within an hour of selection."
+      "expectedLabel": "Cooling \u2014 sharp 24h drop",
+      "url": "https://hasannulhuda8.github.io/tailscout/?mint=BfYb7sdw9kLajKh4iRdtD4LT2bGgjN5k2MV7mPJ1ETCH",
+      "why": "Market risk, not authority risk: thin liquidity (~$31k reserve), sharp 24h drop (~-54% at selection), pool ~3.5 days old; authorities revoked. Replaced Poppy on 2026-12-15 after its market recovered to Steady."
     },
     {
       "mint": "2b1kV6DkPAnxd5ixfnxCpjxmKwqjjaYmCZfHsFu24GXo",
@@ -33,20 +25,6 @@
       "why": "Issuer-managed stablecoin: mint and freeze authority active, Token-2022 permanent delegate and transfer hook. Shows how the flags work; not a scam signal."
     }
   ],
-  "backups": [
-    {
-      "mint": "2azd8FJQSJizH7saRbGu1RuRoc9wRHAcCXQotuLdKWsB",
-      "name": "MAXX",
-      "role": "new-backup",
-      "why": "Reserve above $10k at selection, authorities revoked."
-    },
-    {
-      "mint": "3icBGHcPUeNr1Ffv832qN3qUBxa2spZXzmZHL8M33L3H",
-      "name": "SATOSHI (second mint)",
-      "role": "new-backup",
-      "why": "Reserve above $10k at selection, authorities revoked."
-    }
-  ],
-  "note": "Example tokens for the live app, selected 2026-12-09. Scores and holder counts move fast in the long tail, so only expected labels are recorded. Authority status verified on-chain at selection. Rechecked 2026-12-12 and 2026-12-15 (report only).",
-  "verifiedAt": "2026-12-09"
+  "note": "Example tokens for the live app, selected 2026-12-09, risky example refreshed 2026-12-15. Brand-new example is the New Pools radar link in the README, not a single mint, because fresh pools drain within hours. Scores and holder counts move fast in the long tail, so only expected labels are recorded. Authority status verified on-chain at selection.",
+  "verifiedAt": "2026-12-15"
 }
